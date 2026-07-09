@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+# Private / auth pages — crawlers may still index if linked; pages set noindex via meta
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+
+Sitemap: https://sarja.example.com/sitemap.xml

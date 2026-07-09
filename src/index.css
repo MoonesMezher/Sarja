@@ -1,0 +1,300 @@
+@import "tailwindcss";
+@theme {
+    /* Gold gradient — DESIGN.md */
+    --color-gold-light: #e1cd95;
+    --color-gold: #b58c3f;
+    --color-gold-pale: #e6d5b8;
+    --color-gold-border: #c5a059;
+    /* Background */
+    --color-surface: #f7f6f2;
+    /* Dark gradient */
+    --color-dark: #15161a;
+    --color-dark-800: #28292d;
+    --color-dark-700: #38393e;
+    --color-dark-600: #393a3f;
+    /* Semantic */
+    --color-danger: #a51d24;
+    --color-success: #2e7d32;
+    --color-warning: #d38e43;
+    --color-muted: #757575;
+    --font-sans: "Cairo", ui-sans-serif, system-ui, sans-serif;
+    --radius-card: 1rem;
+    --radius-card-lg: 1.25rem;
+    --radius-pill: 9999px;
+    /* Ultra-wide cap */
+    --breakpoint-3xl: 1920px;
+    --breakpoint-4xl: 2560px;
+}
+
+@layer base {
+    html {
+        font-size: 16px;
+        @apply scroll-smooth;
+        overflow-x: hidden;
+        direction: rtl;
+    }
+    @media (min-width: 1024px) {
+        html {
+            font-size: 17px;
+        }
+    }
+    body {
+        @apply bg-surface font-sans text-base text-dark antialiased;
+        font-feature-settings: "kern" 1, "liga" 1;
+        overflow-x: hidden;
+        min-width: 300px;
+    }
+    [dir="rtl"] {
+        text-align: start;
+    }
+    [dir="rtl"] ul,
+    [dir="rtl"] ol {
+        padding-inline-start: 0;
+        padding-inline-end: 1.5rem;
+        text-align: start;
+        list-style-position: inside;
+    }
+    [dir="rtl"] .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+    /* Clickable controls — global fallback; components also set cursor explicitly */
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    [role="tab"]:not([aria-disabled="true"]),
+    a[href] {
+        cursor: pointer;
+    }
+    button:disabled {
+        cursor: not-allowed;
+    }
+}
+
+@layer utilities {
+    .icon-row {
+        @apply inline-flex items-center gap-2;
+    }
+    .bg-gold-gradient {
+        background: linear-gradient(135deg, #e1cd95 0%, #b58c3f 50%, #9a7230 100%);
+    }
+    .bg-gold-gradient-h {
+        background: linear-gradient(to left, #c5a059, #e1cd95, #c5a059);
+    }
+    .border-gold-card {
+        border: 1px solid color-mix(in srgb, var(--color-gold-border) 60%, transparent);
+    }
+    .shadow-card {
+        box-shadow: 0 2px 12px rgb(21 22 26 / 0.06);
+    }
+    /* Responsive content shell — 300px to 4000px */
+    .content-max {
+        @apply mx-auto w-full min-w-0;
+        max-width: min(100%, 1800px);
+        padding-inline: clamp(0.75rem, 2vw, 2rem);
+    }
+    .content-narrow {
+        @apply mx-auto w-full min-w-0;
+        max-width: min(100%, 28rem);
+        padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+    }
+    /* Listing grids: 1 → 2 → 3 → 4 columns */
+    .listing-grid {
+        @apply grid w-full min-w-0 gap-4;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    @media (min-width: 768px) {
+        .listing-grid {
+            @apply gap-5;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1024px) {
+        .listing-grid {
+            @apply gap-6;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1536px) {
+        .listing-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+    /* Carousel: horizontal scroll mobile, grid desktop */
+    .carousel-grid {
+        @apply flex min-w-0 gap-3 overflow-x-auto pb-2;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+    }
+    .carousel-grid>* {
+        scroll-snap-align: start;
+    }
+    @media (min-width: 768px) {
+        .carousel-grid {
+            @apply grid gap-4 overflow-visible pb-0;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1024px) {
+        .carousel-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1280px) {
+        .carousel-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+    /* Detail page two-column layout */
+    .detail-grid {
+        @apply grid w-full min-w-0 gap-4;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    @media (min-width: 1024px) {
+        .detail-grid {
+            @apply gap-6;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .detail-grid-full {
+            grid-column: 1 / -1;
+        }
+    }
+    /* Admin stat grid */
+    .stat-grid {
+        @apply grid w-full min-w-0 gap-3;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (min-width: 1024px) {
+        .stat-grid {
+            @apply gap-4;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+    /* Admin layout with sidebar */
+    .admin-layout {
+        @apply w-full min-w-0;
+    }
+    @media (min-width: 1024px) {
+        .admin-layout {
+            @apply grid gap-8;
+            grid-template-columns: 240px minmax(0, 1fr);
+        }
+    }
+    @media (min-width: 1280px) {
+        .admin-layout {
+            grid-template-columns: 280px minmax(0, 1fr);
+        }
+    }
+    /* List page: sidebar + main on lg+ */
+    .list-page-layout {
+        @apply w-full min-w-0;
+    }
+    @media (min-width: 1024px) {
+        .list-page-layout {
+            @apply grid gap-8;
+            grid-template-columns: 280px minmax(0, 1fr);
+        }
+    }
+    @media (min-width: 1280px) {
+        .list-page-layout {
+            grid-template-columns: 300px minmax(0, 1fr);
+        }
+    }
+    /* Detail page: gallery + info panel on lg+ */
+    .detail-page-layout {
+        @apply grid w-full min-w-0 gap-4;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    @media (min-width: 1024px) {
+        .detail-page-layout {
+            @apply gap-6;
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        }
+    }
+    /* Auth split layout on md+ */
+    .auth-split {
+        @apply min-h-screen;
+    }
+    @media (min-width: 768px) {
+        .auth-split {
+            @apply grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+    }
+    @media (min-width: 1024px) {
+        .auth-split {
+            grid-template-columns: 1.1fr 1fr;
+        }
+    }
+    /* Multi-column form sections */
+    .form-grid {
+        @apply grid gap-4;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    @media (min-width: 768px) {
+        .form-grid {
+            @apply gap-5;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .form-grid-full {
+            grid-column: 1 / -1;
+        }
+    }
+    /* Interactive card — shadow lift + subtle translate (pointer devices only) */
+    .card-interactive,
+    .hover-lift {
+        @apply transition-all duration-200;
+    }
+    @media (hover: hover) {
+        .card-interactive:hover,
+        .hover-lift:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgb(21 22 26 / 0.12);
+        }
+    }
+    /* Gold-bordered interactive cards — border glow on hover */
+    .card-interactive-gold {
+        @apply transition-all duration-200;
+    }
+    @media (hover: hover) {
+        .card-interactive-gold:hover {
+            border-color: var(--color-gold-border);
+            box-shadow: 0 8px 28px rgb(181 140 63 / 0.18);
+            transform: translateY(-2px);
+        }
+    }
+    .shadow-card-hover {
+        box-shadow: 0 2px 12px rgb(21 22 26 / 0.06);
+    }
+    .focus-ring {
+        outline: none;
+    }
+    .focus-ring:focus-visible {
+        outline: 2px solid var(--color-gold);
+        outline-offset: 2px;
+    }
+    /* Listing card image zoom on group hover */
+    .listing-image-zoom {
+        @apply transition-transform duration-300 ease-out;
+    }
+    @media (hover: hover) {
+        .group:hover .listing-image-zoom {
+            transform: scale(1.05);
+        }
+    }
+    /* Dark surface cards — background shift on hover */
+    .card-interactive-dark {
+        @apply transition-colors duration-200;
+    }
+    @media (hover: hover) {
+        .card-interactive-dark:hover {
+            background-color: var(--color-dark-800);
+        }
+    }
+    .ltr-isolate {
+        direction: ltr;
+        unicode-bidi: isolate;
+    }
+    .ltr-phone {
+        direction: ltr;
+        unicode-bidi: isolate;
+    }
+}
