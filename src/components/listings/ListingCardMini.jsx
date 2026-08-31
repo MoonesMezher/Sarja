@@ -49,23 +49,34 @@ export const ListingCardMini = ({
                     {CATEGORY_LABELS[category] ?? category}
                 </Badge>
             </div>
-            <div className="p-2.5 text-start md:p-3">
+            <div className="min-w-0 p-2.5 text-start md:p-3">
                 <h4
                     className={cn(
-                        'truncate text-base font-bold text-dark transition-colors duration-200 md:text-lg',
+                        'wrap-break-word text-base font-bold leading-snug text-dark transition-colors duration-200 md:text-lg',
                         to && 'group-hover:text-gold',
                     )}
                 >
-                    {isLatinTitle(title) ? <LtrText>{title}</LtrText> : title}
+                    {isLatinTitle(title) ? (
+                        <LtrText className="block w-full whitespace-normal">{title}</LtrText>
+                    ) : (
+                        title
+                    )}
                 </h4>
                 {location && (
-                    <p className="mt-0.5 flex items-center justify-start gap-0.5 text-xs text-muted md:text-sm">
-                        <span className="truncate">{location}</span>
-                        <MapPin className="size-2.5 shrink-0" aria-hidden />
+                    <p
+                        dir="rtl"
+                        className="mt-0.5 flex min-w-0 flex-row items-start justify-start gap-0.5 text-start text-xs leading-snug text-muted md:text-sm"
+                    >
+                        <MapPin className="mt-0.5 size-2.5 shrink-0" aria-hidden />
+                        <span className="min-w-0 flex-1 wrap-break-word text-start">{location}</span>
                     </p>
                 )}
-                {specs && <p className="mt-0.5 text-xs text-muted md:text-sm">{specs}</p>}
-                <PriceText className="mt-1 block text-base font-bold text-gold md:text-lg">
+                {specs && (
+                    <p className="mt-0.5 min-w-0 wrap-break-word text-xs leading-snug text-muted md:text-sm">
+                        {specs}
+                    </p>
+                )}
+                <PriceText className="mt-1 block wrap-break-word text-base font-bold leading-snug text-gold md:text-lg">
                     {priceLabel}
                 </PriceText>
             </div>

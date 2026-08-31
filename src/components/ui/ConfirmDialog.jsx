@@ -82,6 +82,7 @@ export const ConfirmDialog = ({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={titleId}
+                dir="rtl"
                 className={cn(
                     'relative w-full rounded-t-3xl border-gold-card bg-white p-5 shadow-card',
                     'sm:max-w-md sm:rounded-2xl sm:p-6',

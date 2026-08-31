@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom'
-import { ChevronRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 /**
+ * RTL back control: arrow points toward reading start (right).
  * @param {{ to?: string, onClick?: () => void, className?: string }} props
  */
 export const BackButton = ({ to, onClick, className }) => {
@@ -24,7 +25,7 @@ export const BackButton = ({ to, onClick, className }) => {
             )}
             aria-label="رجوع"
         >
-            <ChevronRight className="size-6" aria-hidden />
+            <ArrowRight className="size-6" aria-hidden />
         </button>
     )
 }

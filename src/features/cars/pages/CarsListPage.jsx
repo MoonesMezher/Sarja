@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { Seo } from '@/components/seo'
-import { Button } from '@/components/ui'
+import { Button, EmptyState, LoadingState, Reveal } from '@/components/ui'
 import { PageLayout } from '@/components/layout'
 import { ListingCard } from '@/components/listings/ListingCard'
 import { FilterSortBar } from '@/components/listings/FilterSortBar'
@@ -10,11 +10,12 @@ import { FilterSidebar } from '@/components/listings/FilterSidebar'
 import { FilterDrawer } from '@/components/listings/FilterDrawer'
 import { SortSheet } from '@/components/listings/SortSheet'
 import { SearchBar } from '@/components/ui/SearchBar'
-import { MOCK_CARS } from '@/constants/mockData'
 import { createDefaultCarFilters, SORT_OPTIONS } from '@/constants/filters'
 import { getRouteSeo } from '@/constants/seo'
 import { ROUTES, carDetailPath } from '@/constants/routes'
-import { filterCars, sortListings } from '@/utils/listingFilters'
+import { sortListings } from '@/utils/listingFilters'
+import { carFiltersToParams } from '@/utils/listingMappers'
+import { useCarListings } from '@/hooks/api'
 
 const seo = getRouteSeo('cars')
 
@@ -24,13 +25,25 @@ export const CarsListPage = () => {
     const [sortBy, setSortBy] = useState('newest')
     const [filterOpen, setFilterOpen] = useState(false)
     const [sortOpen, setSortOpen] = useState(false)
+    const [search, setSearch] = useState('')
+
+    const params = useMemo(
+        () =>
+            carFiltersToParams(filters, {
+                ...(search.trim() ? { search: search.trim() } : {}),
+                limit: 50,
+            }),
+        [filters, search],
+    )
+
+    const { data, isLoading, isError } = useCarListings(params)
 
     const sortLabel = SORT_OPTIONS.find((o) => o.value === sortBy)?.label ?? 'الأحدث'
 
-    const listings = useMemo(
-        () => sortListings(filterCars(MOCK_CARS, filters), sortBy),
-        [filters, sortBy],
-    )
+    const listings = useMemo(() => {
+        const items = data?.listings ?? []
+        return sortListings(items, sortBy)
+    }, [data, sortBy])
 
     const handleFilterChange = (key, value) => {
         setFilters((prev) => ({ ...prev, [key]: value }))
@@ -42,6 +55,11 @@ export const CarsListPage = () => {
 
     const handleFilterReset = () => {
         setFilters(createDefaultCarFilters())
+    }
+
+    const handleClearFilters = () => {
+        setFilters(createDefaultCarFilters())
+        setSearch('')
     }
 
     return (
@@ -73,6 +91,8 @@ export const CarsListPage = () => {
                         <SearchBar
                             placeholder="ابحث عن سيارة..."
                             className="mb-3 md:mb-4 lg:mb-5"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
                         />
 
                         <FilterSortBar
@@ -87,21 +107,35 @@ export const CarsListPage = () => {
                             <h1 id="cars-list-heading" className="sr-only">
                                 إعلانات السيارات
                             </h1>
-                            {listings.length > 0 ? (
-                                <div className="grid w-full min-w-0 grid-cols-1 gap-4 md:gap-5 lg:gap-6 xl:grid-cols-2">
-                                    {listings.map((car) => (
-                                        <ListingCard
+                            {isLoading ? (
+                                <LoadingState />
+                            ) : isError ? (
+                                <p className="py-12 text-start text-sm text-danger">
+                                    تعذر تحميل الإعلانات
+                                </p>
+                            ) : listings.length > 0 ? (
+                                <div className="listing-card-grid">
+                                    {listings.map((car, index) => (
+                                        <Reveal
                                             key={car.id}
-                                            {...car}
-                                            to={carDetailPath(car.id)}
-                                            horizontal
-                                        />
+                                            delay={(index % 3) + 1}
+                                            className="min-w-0 w-full"
+                                        >
+                                            <ListingCard
+                                                {...car}
+                                                to={car.detailPath || carDetailPath(car.id)}
+                                                horizontal
+                                            />
+                                        </Reveal>
                                     ))}
                                 </div>
                             ) : (
-                                <p className="py-12 text-start text-sm text-muted">
-                                    لا توجد نتائج مطابقة للتصفية
-                                </p>
+                                <EmptyState
+                                    title="لا توجد نتائج مطابقة للتصفية"
+                                    description="جرّب تغيير الفلاتر أو مسح التصفية لعرض المزيد من النتائج."
+                                    actionLabel="مسح التصفية"
+                                    onAction={handleClearFilters}
+                                />
                             )}
                         </section>
 

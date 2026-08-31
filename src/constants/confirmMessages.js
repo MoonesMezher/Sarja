@@ -43,4 +43,10 @@ export const CONFIRM_MESSAGES = {
         confirmLabel: 'تسجيل الخروج',
         variant: 'danger',
     },
+    unsavedChanges: {
+        title: 'تغييرات غير محفوظة',
+        message: 'لديك تعديلات لم تُحفظ. هل تريد المغادرة دون حفظ؟',
+        confirmLabel: 'مغادرة',
+        variant: 'danger',
+    },
 }

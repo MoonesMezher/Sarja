@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { RootLayout } from '@/components/layout/RootLayout'
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { ROUTES } from '@/constants/routes'
 import { AdminDashboardPage } from '@/features/admin/pages/AdminDashboardPage'
 import {
@@ -8,40 +9,142 @@ import {
     AdminFeaturedPostsPage,
     AdminPublicationRequestsPage,
 } from '@/features/admin/pages/AdminListingsPage'
+import { AdminUsersPage } from '@/features/admin/pages/AdminUsersPage'
+import { AdminReviewsPage } from '@/features/admin/pages/AdminReviewsPage'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { SignupPage } from '@/features/auth/pages/SignupPage'
+import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage'
 import { CarDetailPage } from '@/features/cars/pages/CarDetailPage'
 import { CarsListPage } from '@/features/cars/pages/CarsListPage'
 import { CreateCarPage } from '@/features/cars/pages/CreateCarPage'
+import { EditCarPage } from '@/features/cars/pages/EditCarPage'
 import { LandingPage } from '@/features/landing/pages/LandingPage'
 import { NotFoundPage } from '@/features/misc/pages/NotFoundPage'
+import { SearchPage } from '@/features/search/pages/SearchPage'
 import { CreateRealEstatePage } from '@/features/real-estate/pages/CreateRealEstatePage'
+import { EditRealEstatePage } from '@/features/real-estate/pages/EditRealEstatePage'
 import { RealEstateDetailPage } from '@/features/real-estate/pages/RealEstateDetailPage'
 import { RealEstateListPage } from '@/features/real-estate/pages/RealEstateListPage'
-import { AdminNotificationsPage, UserNotificationsPage } from '@/features/notifications'
 import { UserDashboardPage } from '@/features/user/pages/UserDashboardPage'
+import { ProfilePage } from '@/features/user/pages/ProfilePage'
 
 const router = createBrowserRouter([
     {
         element: <RootLayout />,
         children: [
             { path: ROUTES.home, element: <LandingPage /> },
+            { path: ROUTES.search, element: <SearchPage /> },
             { path: ROUTES.cars, element: <CarsListPage /> },
+            {
+                path: ROUTES.createCar,
+                element: (
+                    <ProtectedRoute>
+                        <CreateCarPage />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: ROUTES.editCar,
+                element: (
+                    <ProtectedRoute>
+                        <EditCarPage />
+                    </ProtectedRoute>
+                ),
+            },
             { path: ROUTES.carDetail, element: <CarDetailPage /> },
-            { path: ROUTES.createCar, element: <CreateCarPage /> },
             { path: ROUTES.realEstate, element: <RealEstateListPage /> },
+            {
+                path: ROUTES.createRealEstate,
+                element: (
+                    <ProtectedRoute>
+                        <CreateRealEstatePage />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: ROUTES.editRealEstate,
+                element: (
+                    <ProtectedRoute>
+                        <EditRealEstatePage />
+                    </ProtectedRoute>
+                ),
+            },
             { path: ROUTES.realEstateDetail, element: <RealEstateDetailPage /> },
-            { path: ROUTES.createRealEstate, element: <CreateRealEstatePage /> },
             { path: ROUTES.login, element: <LoginPage /> },
             { path: ROUTES.signup, element: <SignupPage /> },
-            { path: ROUTES.dashboard, element: <UserDashboardPage /> },
-            { path: ROUTES.notifications, element: <UserNotificationsPage /> },
-            { path: ROUTES.admin, element: <AdminDashboardPage /> },
-            { path: ROUTES.adminNotifications, element: <AdminNotificationsPage /> },
-            { path: ROUTES.adminRequests, element: <AdminPublicationRequestsPage /> },
-            { path: ROUTES.adminActive, element: <AdminActivePostsPage /> },
-            { path: ROUTES.adminFeatured, element: <AdminFeaturedPostsPage /> },
-            { path: ROUTES.adminArchived, element: <AdminArchivedPostsPage /> },
+            { path: ROUTES.forgotPassword, element: <ForgotPasswordPage /> },
+            {
+                path: ROUTES.dashboard,
+                element: (
+                    <ProtectedRoute>
+                        <UserDashboardPage />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: ROUTES.profile,
+                element: (
+                    <ProtectedRoute>
+                        <ProfilePage />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: ROUTES.admin,
+                element: (
+                    <ProtectedRoute admin>
+                        <AdminDashboardPage />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: ROUTES.adminRequests,
+                element: (
+                    <ProtectedRoute admin>
+                        <AdminPublicationRequestsPage />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: ROUTES.adminActive,
+                element: (
+                    <ProtectedRoute admin>
+                        <AdminActivePostsPage />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: ROUTES.adminFeatured,
+                element: (
+                    <ProtectedRoute admin>
+                        <AdminFeaturedPostsPage />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: ROUTES.adminArchived,
+                element: (
+                    <ProtectedRoute admin>
+                        <AdminArchivedPostsPage />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: ROUTES.adminUsers,
+                element: (
+                    <ProtectedRoute admin>
+                        <AdminUsersPage />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: ROUTES.adminReviews,
+                element: (
+                    <ProtectedRoute admin>
+                        <AdminReviewsPage />
+                    </ProtectedRoute>
+                ),
+            },
             { path: ROUTES.notFound, element: <NotFoundPage /> },
             { path: '*', element: <Navigate to={ROUTES.notFound} replace /> },
         ],

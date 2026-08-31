@@ -1,7 +1,9 @@
 import { Phone } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { PhoneNumber } from '@/components/ui/PhoneNumber'
 import { cn } from '@/lib/cn'
-import { whatsAppLink } from '@/utils'
+import { CONTACT_PHONE } from '@/constants/contact'
+import { phoneTelHref, whatsAppLink } from '@/utils'
 
 const WhatsAppIcon = ({ className }) => (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
@@ -10,31 +12,39 @@ const WhatsAppIcon = ({ className }) => (
 )
 
 const ContactButtons = ({ phone, className }) => (
-    <div className={cn('flex gap-3', className)}>
-        <a href={`tel:${phone}`} className="min-w-0 flex-1">
-            <Button className="min-h-11 w-full" size="lg">
-                <Phone className="size-5 shrink-0" aria-hidden />
-                اتصال
-            </Button>
-        </a>
-        <a
-            href={whatsAppLink(phone)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="min-w-0 flex-1"
-        >
-            <Button className="min-h-11 w-full" size="lg">
-                <WhatsAppIcon className="size-5 shrink-0" />
-                واتساب
-            </Button>
-        </a>
+    <div className={cn('space-y-2', className)}>
+        {phone && (
+            <p className="text-center text-sm text-muted">
+                <PhoneNumber>{phone}</PhoneNumber>
+            </p>
+        )}
+        <div className="flex gap-3">
+            <a href={phoneTelHref(phone)} className="min-w-0 flex-1" dir="ltr">
+                <Button className="min-h-11 w-full" size="lg">
+                    <Phone className="size-5 shrink-0" aria-hidden />
+                    اتصال
+                </Button>
+            </a>
+            <a
+                href={whatsAppLink(phone)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-w-0 flex-1"
+                dir="ltr"
+            >
+                <Button className="min-h-11 w-full" size="lg">
+                    <WhatsAppIcon className="size-5 shrink-0" />
+                    واتساب
+                </Button>
+            </a>
+        </div>
     </div>
 )
 
 /**
  * @param {{ phone?: string, inline?: boolean, className?: string }} props
  */
-export const ContactActions = ({ phone = '+963999999999', inline = false, className }) => {
+export const ContactActions = ({ phone = CONTACT_PHONE, inline = false, className }) => {
     if (inline) {
         return <ContactButtons phone={phone} className={cn('max-w-md ms-auto', className)} />
     }

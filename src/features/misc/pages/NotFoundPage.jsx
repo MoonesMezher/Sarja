@@ -28,7 +28,7 @@ export const NotFoundPage = () => (
                 <div className="relative bg-dark px-6 py-10 md:px-10 md:py-12">
                     <div className="absolute inset-0 bg-gold-gradient opacity-10" aria-hidden />
                     <div className="relative">
-                        <Logo size="md" className="mx-auto" />
+                        <Logo size="lg" className="mx-auto" />
                         <p
                             className="ltr-isolate mt-6 text-7xl font-bold leading-none text-white tabular-nums md:mt-8 md:text-8xl lg:text-9xl"
                             aria-hidden

@@ -1,4 +1,6 @@
+import { CONTACT_PHONE } from '@/constants/contact'
 import { cn } from '@/lib/cn'
+import { whatsAppLink } from '@/utils'
 
 const FacebookIcon = ({ className }) => (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
@@ -28,16 +30,24 @@ export const SocialLinks = ({ className, size = 'md' }) => {
     const links = [
         { href: '#', label: 'Facebook', icon: FacebookIcon },
         { href: '#', label: 'Instagram', icon: InstagramIcon },
-        { href: '#', label: 'WhatsApp', icon: WhatsAppIcon },
+        {
+            href: whatsAppLink(CONTACT_PHONE),
+            label: 'WhatsApp',
+            icon: WhatsAppIcon,
+            external: true,
+        },
     ]
 
     return (
         <div className={cn('flex items-center justify-center gap-3', className)}>
-            {links.map(({ href, label, icon: Icon }) => (
+            {links.map(({ href, label, icon: Icon, external }) => (
                 <a
                     key={label}
                     href={href}
                     aria-label={label}
+                    {...(external
+                        ? { target: '_blank', rel: 'noopener noreferrer' }
+                        : {})}
                     className={cn(
                         'flex cursor-pointer items-center justify-center rounded-full border border-gold/40 text-gold transition-colors hover:bg-gold/10',
                         btnSize,

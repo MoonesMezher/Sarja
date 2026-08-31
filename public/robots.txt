@@ -1,10 +1,12 @@
 User-agent: *
 Allow: /
 
-# Private / auth pages — crawlers may still index if linked; pages set noindex via meta
+# Private / auth areas
 Disallow: /dashboard
 Disallow: /admin
 Disallow: /login
 Disallow: /signup
 
-Sitemap: https://sarja.example.com/sitemap.xml
+# Replace the domain below with your real VITE_SITE_URL in production
+# (e.g. https://sarja.example.com/sitemap.xml)
+Sitemap: https://your-production-domain.com/sitemap.xml

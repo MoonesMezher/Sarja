@@ -1,0 +1,16 @@
+export const queryKeys = {
+    me: ['me'],
+    listings: (params) => ['listings', params ?? {}],
+    carListings: (params) => ['carListings', params ?? {}],
+    realEstateListings: (params) => ['realEstateListings', params ?? {}],
+    listing: (id) => ['listing', id],
+    myListings: ['myListings'],
+    featuredListings: (params) => ['featuredListings', params ?? {}],
+    categories: ['categories'],
+    ownershipStatuses: ['ownershipStatuses'],
+    listingReviews: (listingId) => ['listingReviews', listingId],
+    adminListings: (params) => ['adminListings', params ?? {}],
+    adminUsers: (params) => ['adminUsers', params ?? {}],
+    adminDashboardStats: ['adminDashboardStats'],
+    adminPendingReviews: ['adminPendingReviews'],
+}

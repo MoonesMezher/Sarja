@@ -1,8 +1,10 @@
 import { Phone, MessageCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { PhoneNumber } from '@/components/ui/PhoneNumber'
 import { cn } from '@/lib/cn'
-import { whatsAppLink } from '@/utils'
+import { CONTACT_PHONE } from '@/constants/contact'
+import { phoneTelHref, whatsAppLink } from '@/utils'
 
 const WhatsAppIcon = ({ className }) => (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
@@ -15,7 +17,7 @@ const WhatsAppIcon = ({ className }) => (
  * @param {{ phone?: string, sellerName?: string, className?: string }} props
  */
 export const ContactPanel = ({
-    phone = '+963999999999',
+    phone = CONTACT_PHONE,
     sellerName = 'البائع',
     className,
 }) => (
@@ -25,10 +27,15 @@ export const ContactPanel = ({
                 <div className="mb-4 text-start">
                     <p className="text-base text-muted">تواصل مع</p>
                     <p className="text-xl font-bold text-dark">{sellerName}</p>
+                    {phone && (
+                        <p className="mt-1 text-sm text-muted">
+                            <PhoneNumber>{phone}</PhoneNumber>
+                        </p>
+                    )}
                 </div>
 
                 <div className="space-y-3">
-                    <a href={`tel:${phone}`} className="block">
+                    <a href={phoneTelHref(phone)} className="block" dir="ltr">
                         <Button className="w-full" size="lg">
                             <Phone className="size-5 shrink-0" aria-hidden />
                             اتصال
@@ -39,6 +46,7 @@ export const ContactPanel = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         className="block"
+                        dir="ltr"
                     >
                         <Button className="w-full" size="lg">
                             <WhatsAppIcon className="size-5 shrink-0" />

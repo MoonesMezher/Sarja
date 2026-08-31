@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { Seo } from '@/components/seo'
-import { Button } from '@/components/ui'
+import { Button, EmptyState, LoadingState, Reveal } from '@/components/ui'
 import { PageLayout } from '@/components/layout'
 import { ListingCard } from '@/components/listings/ListingCard'
 import { FilterSortBar } from '@/components/listings/FilterSortBar'
@@ -10,11 +10,12 @@ import { FilterSidebar } from '@/components/listings/FilterSidebar'
 import { FilterDrawer } from '@/components/listings/FilterDrawer'
 import { SortSheet } from '@/components/listings/SortSheet'
 import { SearchBar } from '@/components/ui/SearchBar'
-import { MOCK_PROPERTIES } from '@/constants/mockData'
 import { createDefaultRealEstateFilters, SORT_OPTIONS } from '@/constants/filters'
 import { getRouteSeo } from '@/constants/seo'
 import { ROUTES, realEstateDetailPath } from '@/constants/routes'
-import { filterProperties, sortListings } from '@/utils/listingFilters'
+import { sortListings } from '@/utils/listingFilters'
+import { realEstateFiltersToParams } from '@/utils/listingMappers'
+import { useRealEstateListings } from '@/hooks/api'
 
 const seo = getRouteSeo('realEstate')
 
@@ -24,13 +25,25 @@ export const RealEstateListPage = () => {
     const [sortBy, setSortBy] = useState('newest')
     const [filterOpen, setFilterOpen] = useState(false)
     const [sortOpen, setSortOpen] = useState(false)
+    const [search, setSearch] = useState('')
+
+    const params = useMemo(
+        () =>
+            realEstateFiltersToParams(filters, {
+                ...(search.trim() ? { search: search.trim() } : {}),
+                limit: 50,
+            }),
+        [filters, search],
+    )
+
+    const { data, isLoading, isError } = useRealEstateListings(params)
 
     const sortLabel = SORT_OPTIONS.find((o) => o.value === sortBy)?.label ?? 'الأحدث'
 
-    const listings = useMemo(
-        () => sortListings(filterProperties(MOCK_PROPERTIES, filters), sortBy),
-        [filters, sortBy],
-    )
+    const listings = useMemo(() => {
+        const items = data?.listings ?? []
+        return sortListings(items, sortBy)
+    }, [data, sortBy])
 
     const handleFilterChange = (key, value) => {
         setFilters((prev) => ({ ...prev, [key]: value }))
@@ -42,6 +55,11 @@ export const RealEstateListPage = () => {
 
     const handleFilterReset = () => {
         setFilters(createDefaultRealEstateFilters())
+    }
+
+    const handleClearFilters = () => {
+        setFilters(createDefaultRealEstateFilters())
+        setSearch('')
     }
 
     return (
@@ -73,6 +91,8 @@ export const RealEstateListPage = () => {
                         <SearchBar
                             placeholder="ابحث عن عقار..."
                             className="mb-3 md:mb-4 lg:mb-5"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
                         />
 
                         <FilterSortBar
@@ -87,21 +107,31 @@ export const RealEstateListPage = () => {
                             <h1 id="properties-list-heading" className="sr-only">
                                 إعلانات العقارات
                             </h1>
-                            {listings.length > 0 ? (
-                                <div className="grid w-full min-w-0 grid-cols-1 gap-4 md:gap-5 lg:gap-6 xl:grid-cols-2">
-                                    {listings.map((prop) => (
-                                        <ListingCard
-                                            key={prop.id}
-                                            {...prop}
-                                            to={realEstateDetailPath(prop.id)}
-                                            horizontal
-                                        />
+                            {isLoading ? (
+                                <LoadingState />
+                            ) : isError ? (
+                                <p className="py-12 text-start text-sm text-danger">
+                                    تعذر تحميل الإعلانات
+                                </p>
+                            ) : listings.length > 0 ? (
+                                <div className="listing-card-grid">
+                                    {listings.map((prop, index) => (
+                                        <Reveal key={prop.id} delay={(index % 3) + 1} className="min-w-0 w-full">
+                                            <ListingCard
+                                                {...prop}
+                                                to={prop.detailPath || realEstateDetailPath(prop.id)}
+                                                horizontal
+                                            />
+                                        </Reveal>
                                     ))}
                                 </div>
                             ) : (
-                                <p className="py-12 text-start text-sm text-muted">
-                                    لا توجد نتائج مطابقة للتصفية
-                                </p>
+                                <EmptyState
+                                    title="لا توجد نتائج مطابقة للتصفية"
+                                    description="جرّب تغيير الفلاتر أو مسح التصفية لعرض المزيد من النتائج."
+                                    actionLabel="مسح التصفية"
+                                    onAction={handleClearFilters}
+                                />
                             )}
                         </section>
 

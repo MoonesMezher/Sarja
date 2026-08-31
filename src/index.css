@@ -31,6 +31,7 @@
         font-size: 16px;
         @apply scroll-smooth;
         overflow-x: hidden;
+        max-width: 100%;
         direction: rtl;
     }
     @media (min-width: 1024px) {
@@ -42,13 +43,23 @@
         @apply bg-surface font-sans text-base text-dark antialiased;
         font-feature-settings: "kern" 1, "liga" 1;
         overflow-x: hidden;
+        max-width: 100%;
         min-width: 300px;
+    }
+    /* Clip page-level horizontal overflow (reveal transforms, RTL subpixels).
+       Nested overflow-x-auto carousels keep their own scrollport. */
+    #root {
+        overflow-x: hidden;
+        max-width: 100%;
+        min-width: 0;
     }
     [dir="rtl"] {
         text-align: start;
     }
-    [dir="rtl"] ul,
-    [dir="rtl"] ol {
+    /* Content lists only — UI lists use .list-none and must not get end padding
+       (in RTL that lands on the physical left and beats Tailwind p-0). */
+    [dir="rtl"] ul:not(.list-none),
+    [dir="rtl"] ol:not(.list-none) {
         padding-inline-start: 0;
         padding-inline-end: 1.5rem;
         text-align: start;
@@ -95,6 +106,35 @@
         @apply mx-auto w-full min-w-0;
         max-width: min(100%, 28rem);
         padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+    }
+    /* Create-listing forms — full width on mobile, wide on md+ */
+    .content-form-wide {
+        @apply mx-auto w-full min-w-0;
+        max-width: min(100%, 56rem);
+        padding-inline: clamp(0.75rem, 2vw, 2rem);
+    }
+    @media (min-width: 768px) {
+        .content-form-wide {
+            max-width: min(100%, 64rem);
+        }
+    }
+    /* Horizontal listing cards: equal-width columns; children cannot inflate tracks. */
+    .listing-card-grid {
+        @apply grid w-full min-w-0 gap-4 md:gap-5 lg:gap-6;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: stretch;
+        align-items: stretch;
+    }
+    @media (min-width: 1280px) {
+        .listing-card-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    .listing-card-grid > * {
+        box-sizing: border-box;
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
     }
     /* Listing grids: 1 → 2 → 3 → 4 columns */
     .listing-grid {
@@ -224,6 +264,16 @@
             grid-template-columns: 1.1fr 1fr;
         }
     }
+    /* Create-listing wide layout: narrow brand rail + spacious form (RTL: rail on start/right) */
+    .auth-wide {
+        @apply min-h-screen;
+    }
+    @media (min-width: 768px) {
+        .auth-wide {
+            @apply grid;
+            grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+        }
+    }
     /* Multi-column form sections */
     .form-grid {
         @apply grid gap-4;
@@ -296,5 +346,63 @@
     .ltr-phone {
         direction: ltr;
         unicode-bidi: isolate;
+    }
+    /*
+     * Scroll-triggered reveal — fade + slight Y translate only.
+     * Use translate3d(0, y, 0) so no X component can expand scroll width (esp. RTL).
+     * Do NOT set overflow-x on .reveal itself: mixing overflow-x:clip with overflow-y:visible
+     * computes to overflow-y:auto and would clip/trap the vertical motion.
+     * Page-level overflow-x on html/body/#root/main contains any transform AABB overflow.
+     */
+    .reveal {
+        opacity: 0;
+        max-width: 100%;
+        transform: translate3d(0, 1.25rem, 0);
+        transition:
+            opacity 0.6s ease-out,
+            transform 0.6s ease-out;
+    }
+    .reveal.is-visible {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+    .reveal-delay-1 {
+        transition-delay: 0.1s;
+    }
+    .reveal-delay-2 {
+        transition-delay: 0.2s;
+    }
+    .reveal-delay-3 {
+        transition-delay: 0.3s;
+    }
+    @keyframes page-enter {
+        from {
+            opacity: 0;
+            transform: translate3d(0, 6px, 0);
+        }
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+    }
+    .page-enter {
+        animation: page-enter 200ms ease-out;
+        max-width: 100%;
+        min-width: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .reveal {
+            opacity: 1;
+            transform: none;
+            transition: none;
+        }
+        .reveal-delay-1,
+        .reveal-delay-2,
+        .reveal-delay-3 {
+            transition-delay: 0s;
+        }
+        .page-enter {
+            animation: none;
+        }
     }
 }

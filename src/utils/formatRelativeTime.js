@@ -1,6 +1,10 @@
 const AR_LOCALE = 'ar-SY'
 
-const rtf = new Intl.RelativeTimeFormat(AR_LOCALE, { numeric: 'auto' })
+/** Arabic relative-time words; Western digits 0-9. */
+const rtf = new Intl.RelativeTimeFormat(AR_LOCALE, {
+    numeric: 'auto',
+    numberingSystem: 'latn',
+})
 
 /** @type {[Intl.RelativeTimeFormatUnit, number][]} */
 const UNITS = [

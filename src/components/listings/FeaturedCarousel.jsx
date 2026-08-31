@@ -176,14 +176,14 @@ export const FeaturedCarousel = ({
 
             {pageCount > 1 && (
                 <>
+                    {/* RTL: prev on the right (start), next on the left (end) */}
                     <button
                         type="button"
                         onClick={prev}
                         disabled={index === 0}
                         className={cn(
                             navButtonClass,
-                            'absolute top-1/2 z-10 hidden -translate-y-1/2 md:flex',
-                            'end-0 translate-x-1/2 lg:translate-x-0 lg:-end-5',
+                            'absolute start-2 top-1/2 z-10 hidden -translate-y-1/2 md:flex lg:start-3',
                         )}
                         aria-label="الشريحة السابقة"
                     >
@@ -195,8 +195,7 @@ export const FeaturedCarousel = ({
                         disabled={index >= maxIndex}
                         className={cn(
                             navButtonClass,
-                            'absolute top-1/2 z-10 hidden -translate-y-1/2 md:flex',
-                            'start-0 -translate-x-1/2 lg:translate-x-0 lg:-start-5',
+                            'absolute end-2 top-1/2 z-10 hidden -translate-y-1/2 md:flex lg:end-3',
                         )}
                         aria-label="الشريحة التالية"
                     >

@@ -1,5 +1,6 @@
 import { ChevronDown, Filter } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { CountBadge } from '@/components/ui/CountBadge'
 import { cn } from '@/lib/cn'
 
 /**
@@ -18,7 +19,12 @@ export const FilterSortBar = ({
     onSortClick,
     className,
 }) => (
-    <div className={cn('flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between', className)}>
+    <div
+        className={cn(
+            'flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between',
+            className,
+        )}
+    >
         <div className="flex flex-col gap-2 sm:flex-row">
             <Button
                 variant="pale"
@@ -39,10 +45,16 @@ export const FilterSortBar = ({
                 <ChevronDown className="size-4" aria-hidden />
             </Button>
         </div>
-        <p className="text-start text-sm text-muted">
-            {typeof resultCount === 'number'
-                ? `عرض ${resultCount} ${resultCount === 1 ? 'نتيجة' : 'نتائج'}`
-                : 'عرض جميع النتائج'}
-        </p>
+        <div className="flex justify-start">
+            {typeof resultCount === 'number' ? (
+                <CountBadge
+                    count={resultCount}
+                    label={resultCount === 1 ? 'نتيجة' : 'نتائج'}
+                    size="sm"
+                />
+            ) : (
+                <p className="text-start text-sm font-medium text-muted">عرض جميع النتائج</p>
+            )}
+        </div>
     </div>
 )

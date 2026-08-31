@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn'
+import { Spinner } from './Spinner'
 
 const variants = {
     primary:
@@ -23,11 +24,22 @@ const sizes = {
     lg: 'px-6 py-3.5 text-base md:text-lg',
 }
 
+const spinnerTone = {
+    primary: 'border-white/30 border-t-white border-e-white/50',
+    secondary: 'border-surface/30 border-t-surface border-e-surface/50',
+    outline: 'border-gold/25 border-t-gold border-e-gold/40',
+    ghost: 'border-dark/20 border-t-dark border-e-dark/40',
+    pale: 'border-white/30 border-t-white border-e-white/50',
+    danger: 'border-danger/25 border-t-danger border-e-danger/40',
+    success: 'border-success/25 border-t-success border-e-success/40',
+}
+
 /**
  * @param {import('react').ButtonHTMLAttributes<HTMLButtonElement> & {
  *   variant?: keyof typeof variants,
  *   size?: keyof typeof sizes,
  *   pill?: boolean,
+ *   loading?: boolean,
  * }} props
  */
 export const Button = ({
@@ -36,11 +48,15 @@ export const Button = ({
     size = 'md',
     pill = true,
     type = 'button',
+    loading = false,
+    disabled,
     children,
     ...props
 }) => (
     <button
         type={type}
+        disabled={disabled || loading}
+        aria-busy={loading || undefined}
         className={cn(
             'focus-ring inline-flex cursor-pointer items-center justify-center gap-2 font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-50',
             pill ? 'rounded-full' : 'rounded-xl',
@@ -50,6 +66,13 @@ export const Button = ({
         )}
         {...props}
     >
+        {loading ? (
+            <Spinner
+                size="sm"
+                className={spinnerTone[variant]}
+                label="جاري المعالجة..."
+            />
+        ) : null}
         {children}
     </button>
 )

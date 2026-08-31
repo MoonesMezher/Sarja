@@ -8,7 +8,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-/** Browsers request /favicon.ico by default; serve the SVG asset instead. */
+/** Browsers request /favicon.ico by default; serve the tab icon SVG instead. */
 function faviconFallback() {
     const svgPath = path.resolve(__dirname, 'public/favicon.svg')
 

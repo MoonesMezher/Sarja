@@ -1,20 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <!-- Update loc URLs to match VITE_SITE_URL in production -->
+  <!--
+    Static public routes only.
+    Replace https://your-production-domain.com with your real VITE_SITE_URL before launch.
+    Dynamic listing URLs (/cars/:id, /real-estate/:id) should be generated later
+    via backend sitemap or a build-time script against the API.
+  -->
   <url>
-    <loc>https://sarja.example.com/</loc>
+    <loc>https://your-production-domain.com/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://sarja.example.com/cars</loc>
+    <loc>https://your-production-domain.com/search</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://your-production-domain.com/cars</loc>
     <changefreq>hourly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://sarja.example.com/real-estate</loc>
+    <loc>https://your-production-domain.com/real-estate</loc>
     <changefreq>hourly</changefreq>
     <priority>0.9</priority>
   </url>
-  <!-- Dynamic listing URLs (/cars/:id, /real-estate/:id) should be generated at build or via backend -->
 </urlset>

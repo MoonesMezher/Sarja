@@ -5,22 +5,31 @@ import { PhoneNumber } from '@/components/ui/PhoneNumber'
 import { EmailText } from '@/components/ui/EmailText'
 import { SocialLinks } from '@/components/ui/SocialLinks'
 import { Container } from '@/components/ui/Container'
-import { ROUTES } from '@/constants/routes'
+import { CONTACT_PHONE, ROUTES } from '@/constants'
+import { useAuth } from '@/context/AuthContext'
+import { phoneTelHref } from '@/utils'
 
-const footerLinks = [
+const baseFooterLinks = [
     { to: ROUTES.cars, label: 'السيارات', icon: Car },
     { to: ROUTES.realEstate, label: 'العقارات', icon: Home },
-    { to: ROUTES.dashboard, label: 'حسابي', icon: null },
-    { to: ROUTES.login, label: 'تسجيل الدخول', icon: null },
 ]
 
-export const Footer = () => (
+export const Footer = () => {
+    const { isAuthenticated } = useAuth()
+    const footerLinks = [
+        ...baseFooterLinks,
+        isAuthenticated
+            ? { to: ROUTES.dashboard, label: 'حسابي', icon: null }
+            : { to: ROUTES.login, label: 'تسجيل الدخول', icon: null },
+    ]
+
+    return (
     <footer className="mt-auto border-t border-gold/20 bg-dark text-start text-surface/80">
         <Container className="py-8 lg:py-12 xl:py-14">
             <div className="grid gap-8 text-start md:grid-cols-2 lg:grid-cols-4 lg:gap-10">
                 {/* Logo & tagline */}
                 <div className="lg:col-span-1">
-                    <Logo size="md" className="items-start" />
+                    <Logo size="md" className="mr-0 w-fit items-start" />
                     <p className="mt-3 text-base leading-relaxed text-surface/70">
                         منصة إعلانات السيارات والعقارات — اعثر على ما تبحث عنه بسهولة
                     </p>
@@ -61,7 +70,9 @@ export const Footer = () => (
                     <div className="space-y-3 text-base">
                         <p className="flex items-center justify-start gap-2">
                             <Phone className="size-4 shrink-0 text-gold" aria-hidden />
-                            <PhoneNumber>+123 456 7890</PhoneNumber>
+                            <a href={phoneTelHref(CONTACT_PHONE)} className="hover:text-gold-light">
+                                <PhoneNumber>{CONTACT_PHONE}</PhoneNumber>
+                            </a>
                         </p>
                         <p className="flex items-center justify-start gap-2">
                             <Mail className="size-4 shrink-0 text-gold" aria-hidden />
@@ -71,9 +82,13 @@ export const Footer = () => (
                 </div>
             </div>
 
-            <p className="mt-8 border-t border-white/10 pt-6 text-sm text-surface/50 md:text-base">
-                © {new Date().getFullYear()} سرجة — جميع الحقوق محفوظة
+            <p
+                className="mt-8 border-t border-white/10 pt-6 text-center text-sm text-surface/50 md:text-base"
+                style={{ textAlign: 'center' }}
+            >
+                © 2026 سرجة — جميع الحقوق محفوظة
             </p>
         </Container>
     </footer>
-)
+    )
+}

@@ -1,36 +1,74 @@
-import apiClient from './client'
+import apiClient, { unwrap } from './client'
+import { cleanQueryParams } from '@/utils/queryParams'
 
-/** @param {{ type?: 'car' | 'real-estate', category?: string, [key: string]: unknown }} [filters] */
-export const getListings = async (filters = {}) => {
-    const { data } = await apiClient.get('/listings', { params: filters })
+/** @param {Record<string, unknown>} [params] */
+export const getListings = async (params = {}) => {
+    const data = unwrap(
+        await apiClient.get('/listings', { params: cleanQueryParams(params) }),
+    )
+    return data
+}
+
+/** Approved car listings — preferred for cars browse / featured cars. */
+/** @param {Record<string, unknown>} [params] */
+export const getCarListings = async (params = {}) => {
+    const data = unwrap(
+        await apiClient.get('/listings/cars', { params: cleanQueryParams(params) }),
+    )
+    return data
+}
+
+/** Approved real-estate listings — preferred for RE browse / featured RE. */
+/** @param {Record<string, unknown>} [params] */
+export const getRealEstateListings = async (params = {}) => {
+    const data = unwrap(
+        await apiClient.get('/listings/real-estate', {
+            params: cleanQueryParams(params),
+        }),
+    )
     return data
 }
 
 /** @param {string} id */
 export const getListingById = async (id) => {
-    const { data } = await apiClient.get(`/listings/${id}`)
+    const data = unwrap(await apiClient.get(`/listings/${id}`))
     return data
 }
 
-/** @param {Partial<import('@/types').Listing>} payload */
-export const createListing = async (payload) => {
-    const { data } = await apiClient.post('/listings', payload)
+export const getMyListings = async () => {
+    const data = unwrap(await apiClient.get('/listings/mine'))
     return data
 }
 
-/** @param {string} id @param {Partial<import('@/types').Listing>} payload */
+/**
+ * Create listing — multipart/form-data with `data` (JSON string) and optional `images`.
+ * @param {Record<string, unknown>} payload
+ * @param {File[] | FileList} [files]
+ */
+export const createListing = async (payload, files = []) => {
+    const formData = new FormData()
+    formData.append('data', JSON.stringify(payload))
+    const list = Array.from(files ?? [])
+    list.forEach((file) => formData.append('images', file))
+    const data = unwrap(await apiClient.post('/listings', formData))
+    return data
+}
+
+/** @param {string} id @param {Record<string, unknown>} payload */
 export const updateListing = async (id, payload) => {
-    const { data } = await apiClient.patch(`/listings/${id}`, payload)
+    const data = unwrap(await apiClient.patch(`/listings/${id}`, payload))
     return data
 }
 
 /** @param {string} id */
 export const deleteListing = async (id) => {
-    await apiClient.delete(`/listings/${id}`)
+    const data = unwrap(await apiClient.delete(`/listings/${id}`))
+    return data
 }
 
-/** @param {string} id @param {'approve' | 'reject'} action */
-export const moderateListing = async (id, action) => {
-    const { data } = await apiClient.post(`/admin/listings/${id}/${action}`)
+/** Resubmit a rejected listing */
+/** @param {string} id */
+export const submitListing = async (id) => {
+    const data = unwrap(await apiClient.patch(`/listings/${id}/submit`))
     return data
 }
