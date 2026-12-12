@@ -1,10 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+    CarDetailsFields,
+    LocationCascadeFields,
+} from '@/components/listings/ListingFormFields'
+import {
+    CURRENCY_OPTIONS,
+    buildListingPayload,
+    resolveRealEstateFloorMode,
+} from '@/components/listings/listingFormHelpers'
 import { ListingImageField } from '@/components/listings/ListingImageField'
 import { PostFormHeader } from '@/components/listings/PostFormHeader'
 import { Button, Input, Select, Textarea, LoadingState } from '@/components/ui'
 import { Container } from '@/components/ui/Container'
-import { SYRIAN_CITY_OPTIONS } from '@/constants/cities'
 import { OFFER_TYPE_OPTIONS } from '@/constants/filters'
 import { MAX_LISTING_IMAGES } from '@/constants/listings'
 import { ROUTES, listingDetailPath } from '@/constants/routes'
@@ -17,10 +25,15 @@ import {
 } from '@/hooks/api'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import {
+    canEditListing,
     categoryDisplayLabel,
     categorySelectOptions,
     flattenCategories,
     LISTING_TYPE_TO_OFFER,
+    normalizeCarDetails,
+    normalizeLocation,
+    normalizePrice,
+    normalizeRealEstateDetails,
     OFFER_TO_LISTING_TYPE,
     OWNERSHIP_LABELS,
     resolveCarCategoryId,
@@ -32,10 +45,8 @@ import { cn } from '@/lib/cn'
 const fieldClass = 'rounded-2xl'
 const offerFormOptions = OFFER_TYPE_OPTIONS.filter((o) => o.value)
 
-const parsePrice = (value) => Number(String(value).replace(/[^\d.]/g, '')) || 0
-
 /**
- * Edit-post form matching edit-post PDF
+ * Edit-post form supporting both legacy listings and Sarja API v4.0
  * @param {{
  *   kind: 'car' | 'real-estate',
  *   listing: Record<string, unknown>,
@@ -70,33 +81,54 @@ export const EditPostForm = ({ kind, listing }) => {
 
     const [form, setForm] = useState(() => {
         const offer = LISTING_TYPE_TO_OFFER[listing.listingType] ?? 'sale'
-        const city =
-            listing.region ||
-            (typeof listing.location === 'string' ? listing.location.split(' . ')[0] : '') ||
-            ''
+        const priceInfo = normalizePrice(raw?.price ?? listing.price)
+        const carInfo = normalizeCarDetails(raw?.carDetail)
+        const reInfo = normalizeRealEstateDetails(raw?.realEstateDetail)
+        const locInfo = normalizeLocation(
+            isCar ? raw?.carDetail : raw?.realEstateDetail,
+            raw?.user,
+        )
+
         return {
             title: listing.title ?? '',
             description: listing.description ?? '',
-            price: listing.price != null ? String(listing.price) : '',
+            price: priceInfo.value != null ? String(priceInfo.value) : '',
+            currency: priceInfo.currency,
             offerType: offer,
-            city,
-            location: listing.location ?? '',
             categoryId: isCar
                 ? listing.categoryId || ''
-                : listing.subCategoryId || '',
-            ownershipId: listing.ownershipId || '',
-            area: listing.areaSqm ? String(listing.areaSqm) : '',
-            rooms:
-                raw?.realEstateDetail?.rooms != null
-                    ? String(raw.realEstateDetail.rooms)
-                    : '',
-            manufacturer: listing.manufacturer ?? '',
-            model: listing.model ?? '',
-            year: listing.year != null ? String(listing.year) : '',
-            odometer: listing.odometer != null ? String(listing.odometer) : '',
-            region: listing.region ?? '',
-            village: listing.village ?? '',
-            street: listing.street ?? '',
+                : reInfo.subCategoryId || listing.subCategoryId || '',
+            ownershipId: reInfo.ownershipId || listing.ownershipId || '',
+            governorateId: locInfo.governorateId ? String(locInfo.governorateId) : '',
+            districtId: locInfo.districtId ? String(locInfo.districtId) : '',
+            villageId: locInfo.villageId ? String(locInfo.villageId) : '',
+            landmark: locInfo.landmark ?? '',
+            street: locInfo.street ?? '',
+            // car
+            brandId: carInfo.brandId ?? '',
+            modelId: carInfo.modelId ?? '',
+            company: carInfo.company || listing.manufacturer || '',
+            model: carInfo.model || listing.model || '',
+            bodyType: carInfo.bodyType || '',
+            fuelType: carInfo.fuelType || '',
+            year: carInfo.year != null ? String(carInfo.year) : '',
+            odometer: carInfo.odometer != null ? String(carInfo.odometer) : '',
+            transmission: carInfo.transmission || 'automatic',
+            registrationType: carInfo.registrationType || 'old',
+            mechanicalCondition: carInfo.mechanicalCondition || 'clean',
+            usedPartsDetails: carInfo.usedPartsDetails || '',
+            // real estate
+            areaLand: reInfo.areaLand != null ? String(reInfo.areaLand) : '',
+            areaResidential:
+                reInfo.areaResidential != null ? String(reInfo.areaResidential) : '',
+            floorNumber:
+                reInfo.floorNumber != null
+                    ? String(reInfo.floorNumber)
+                    : reInfo.floors != null
+                      ? String(reInfo.floors)
+                      : '',
+            totalFloors: reInfo.totalFloors != null ? String(reInfo.totalFloors) : '',
+            rooms: reInfo.rooms != null ? String(reInfo.rooms) : '',
         }
     })
 
@@ -125,6 +157,7 @@ export const EditPostForm = ({ kind, listing }) => {
         }
         return opts
     }, [categories, form.categoryId])
+
     const carCategoryOptions = useMemo(
         () => categorySelectOptions(categories, 'car'),
         [categories],
@@ -134,11 +167,17 @@ export const EditPostForm = ({ kind, listing }) => {
         label: OWNERSHIP_LABELS[s.name] ?? s.name,
     }))
 
+    const floorMode = useMemo(
+        () => resolveRealEstateFloorMode(categories, form.categoryId),
+        [categories, form.categoryId],
+    )
+
     const markDirty = () => setDirty(true)
-    const update = (key) => (e) => {
+    const patchForm = (patch) => {
         markDirty()
-        setForm((prev) => ({ ...prev, [key]: e.target.value }))
+        setForm((prev) => ({ ...prev, ...patch }))
     }
+    const update = (key) => (e) => patchForm({ [key]: e.target.value })
 
     const onAddFiles = (fileList) => {
         const incoming = Array.from(fileList).slice(0, MAX_LISTING_IMAGES - images.length)
@@ -173,68 +212,39 @@ export const EditPostForm = ({ kind, listing }) => {
         setApiError('')
 
         const listingType = OFFER_TO_LISTING_TYPE[form.offerType] || 'buy'
-        const price = parsePrice(form.price)
 
         try {
-            /** @type {Record<string, unknown>} */
-            let payload
+            let categoryId
+            let subCategoryId
+            let ownershipId
 
             if (isCar) {
-                const categoryId = resolveCarCategoryId(categories, form.categoryId)
+                categoryId = resolveCarCategoryId(categories, form.categoryId)
                 if (!categoryId) {
                     setApiError('لا توجد فئات سيارات متاحة. حاول لاحقاً.')
                     return
                 }
-                payload = {
-                    title: form.title,
-                    description: form.description || form.title,
-                    price,
-                    listingType,
-                    categoryId,
-                    carDetail: {
-                        company: form.manufacturer || form.title,
-                        model: form.model || '—',
-                        year: Number(form.year) || new Date().getFullYear(),
-                        odometer: Number(form.odometer) || 0,
-                        registrationType: raw?.carDetail?.registrationType || 'old',
-                        transmission: raw?.carDetail?.transmission || 'automatic',
-                        mechanicalCondition: raw?.carDetail?.mechanicalCondition || 'clean',
-                        ...(raw?.carDetail?.carClass
-                            ? { carClass: raw.carDetail.carClass }
-                            : {}),
-                    },
-                }
             } else {
                 const resolved = resolveRealEstateCategoryIds(categories, form.categoryId)
-                const categoryId = resolved.categoryId || listing.categoryId
-                const subCategoryId = resolved.subCategoryId
-                const ownershipId = form.ownershipId || ownershipOptions[0]?.value
+                categoryId = resolved.categoryId || listing.categoryId
+                subCategoryId = resolved.subCategoryId
+                ownershipId = form.ownershipId || ownershipOptions[0]?.value
                 if (!categoryId || !subCategoryId || !ownershipId) {
                     setApiError('البيانات المرجعية غير مكتملة. حاول لاحقاً.')
                     return
                 }
-                const locationParts = (form.location || form.city || '')
-                    .split(/\s*[.·]\s*/)
-                    .map((p) => p.trim())
-                    .filter(Boolean)
-                payload = {
-                    title: form.title,
-                    description: form.description || form.title,
-                    price,
-                    listingType,
-                    categoryId,
-                    realEstateDetail: {
-                        subCategoryId,
-                        ownershipId,
-                        areaResidential: Number(form.area) || undefined,
-                        rooms: Number(form.rooms) || undefined,
-                        floors: raw?.realEstateDetail?.floors,
-                        region: form.region || locationParts[0] || form.city || '—',
-                        village: form.village || locationParts[1] || '—',
-                        street: form.street || locationParts[2] || '—',
-                    },
-                }
             }
+
+            const payload = buildListingPayload({
+                kind,
+                form,
+                listingType,
+                categoryId,
+                subCategoryId,
+                ownershipId,
+                floorMode,
+                legacyRaw: raw,
+            })
 
             await updateMutation.mutateAsync({ id: listing.id, payload })
 
@@ -266,8 +276,8 @@ export const EditPostForm = ({ kind, listing }) => {
         uploadMutation.isPending ||
         deleteImageMutation.isPending
 
-    const priceSuffix =
-        form.offerType === 'rent' ? 'دولار / شهرياً' : 'دولار'
+    const currencyUnit = form.currency === 'lira' ? 'ل.س' : 'دولار'
+    const priceSuffix = form.offerType === 'rent' ? `${currencyUnit} / شهرياً` : currencyUnit
 
     if (loading) {
         return (
@@ -275,6 +285,28 @@ export const EditPostForm = ({ kind, listing }) => {
                 <Container narrow className="max-w-lg md:max-w-xl">
                     <PostFormHeader title="تعديل المنشور" showLogo />
                     <LoadingState label="جاري تحميل البيانات..." />
+                </Container>
+            </div>
+        )
+    }
+
+    if (listing?.status && !canEditListing(listing.status)) {
+        return (
+            <div className="min-h-screen bg-surface pb-10 pt-4 md:pb-14 md:pt-8">
+                <Container narrow className="max-w-lg md:max-w-xl">
+                    <PostFormHeader title="تعديل المنشور" showLogo onBack={onCancel} />
+                    <div className="rounded-2xl border border-gold-border/60 bg-white p-6 text-center">
+                        <p className="mb-4 text-base font-bold text-dark">
+                            لا يمكن تعديل هذا الإعلان في حالته الحالية (
+                            {listing.statusLabel || listing.status}).
+                        </p>
+                        <Link
+                            to={ROUTES.dashboard}
+                            className="inline-flex items-center justify-center rounded-xl bg-gold px-5 py-2.5 text-sm font-bold text-dark"
+                        >
+                            العودة إلى إعلاناتي
+                        </Link>
+                    </div>
                 </Container>
             </div>
         )
@@ -315,47 +347,7 @@ export const EditPostForm = ({ kind, listing }) => {
                                 options={offerFormOptions}
                                 className={fieldClass}
                             />
-                            <Select
-                                id="city"
-                                label="الموقع"
-                                placeholder="اختر المدينة"
-                                value={form.city}
-                                onChange={update('city')}
-                                options={SYRIAN_CITY_OPTIONS}
-                                className={fieldClass}
-                            />
-                            <div className="grid grid-cols-2 gap-3">
-                                <Input
-                                    id="year"
-                                    label="السنة"
-                                    type="number"
-                                    value={form.year}
-                                    onChange={update('year')}
-                                    className={fieldClass}
-                                />
-                                <Input
-                                    id="odometer"
-                                    label="العداد (كم)"
-                                    type="number"
-                                    value={form.odometer}
-                                    onChange={update('odometer')}
-                                    className={fieldClass}
-                                />
-                            </div>
-                            <Input
-                                id="manufacturer"
-                                label="الشركة"
-                                value={form.manufacturer}
-                                onChange={update('manufacturer')}
-                                className={fieldClass}
-                            />
-                            <Input
-                                id="model"
-                                label="الموديل"
-                                value={form.model}
-                                onChange={update('model')}
-                                className={fieldClass}
-                            />
+                            <CarDetailsFields form={form} onPatch={patchForm} />
                         </>
                     ) : (
                         <>
@@ -378,32 +370,64 @@ export const EditPostForm = ({ kind, listing }) => {
                                 options={offerFormOptions}
                                 className={fieldClass}
                             />
-                            <Input
-                                id="location"
-                                label="الموقع"
-                                placeholder="ريف دمشق . قدسيا . الضاحية"
-                                value={form.location}
-                                onChange={update('location')}
-                                className={fieldClass}
-                            />
-                            <div className="grid grid-cols-2 gap-3">
-                                <Input
-                                    id="area"
-                                    label="المساحة"
-                                    placeholder="180 م²"
-                                    value={form.area}
-                                    onChange={update('area')}
-                                    className={fieldClass}
-                                />
-                                <Input
-                                    id="rooms"
-                                    label="عدد الغرف"
-                                    type="number"
-                                    value={form.rooms}
-                                    onChange={update('rooms')}
-                                    className={fieldClass}
-                                />
+
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                {(floorMode === 'land' || floorMode === 'villa') && (
+                                    <Input
+                                        id="areaLand"
+                                        label="مساحة الأرض (م²)"
+                                        type="number"
+                                        min="0"
+                                        value={form.areaLand}
+                                        onChange={update('areaLand')}
+                                        className={fieldClass}
+                                    />
+                                )}
+                                {floorMode !== 'land' && (
+                                    <Input
+                                        id="areaResidential"
+                                        label="المساحة السكنية (م²)"
+                                        type="number"
+                                        min="0"
+                                        value={form.areaResidential}
+                                        onChange={update('areaResidential')}
+                                        className={fieldClass}
+                                    />
+                                )}
+                                {floorMode === 'unit' && (
+                                    <Input
+                                        id="floorNumber"
+                                        label="رقم الطابق"
+                                        type="number"
+                                        value={form.floorNumber}
+                                        onChange={update('floorNumber')}
+                                        className={fieldClass}
+                                    />
+                                )}
+                                {floorMode === 'villa' && (
+                                    <Input
+                                        id="totalFloors"
+                                        label="عدد الطوابق"
+                                        type="number"
+                                        min="1"
+                                        value={form.totalFloors}
+                                        onChange={update('totalFloors')}
+                                        className={fieldClass}
+                                    />
+                                )}
+                                {floorMode !== 'land' && (
+                                    <Input
+                                        id="rooms"
+                                        label="عدد الغرف"
+                                        type="number"
+                                        min="0"
+                                        value={form.rooms}
+                                        onChange={update('rooms')}
+                                        className={fieldClass}
+                                    />
+                                )}
                             </div>
+
                             {ownershipOptions.length > 0 && (
                                 <Select
                                     id="ownershipId"
@@ -414,8 +438,24 @@ export const EditPostForm = ({ kind, listing }) => {
                                     className={fieldClass}
                                 />
                             )}
+
+                            <Input
+                                id="street"
+                                label="الشارع (اختياري)"
+                                value={form.street}
+                                onChange={update('street')}
+                                className={fieldClass}
+                            />
                         </>
                     )}
+
+                    <LocationCascadeFields
+                        governorateId={form.governorateId}
+                        districtId={form.districtId}
+                        villageId={form.villageId}
+                        landmark={form.landmark}
+                        onChange={patchForm}
+                    />
 
                     <Input
                         id="title"
@@ -426,30 +466,43 @@ export const EditPostForm = ({ kind, listing }) => {
                         required
                     />
 
-                    <div className="w-full">
-                        <label
-                            htmlFor="price"
-                            className="mb-2 block text-start text-base font-bold text-dark"
-                        >
-                            السعر المطلّوب
-                        </label>
-                        <div className="relative">
-                            <span className="pointer-events-none absolute inset-y-0 end-3 flex max-w-[45%] items-center text-sm font-bold text-gold">
-                                {priceSuffix}
-                            </span>
-                            <input
-                                id="price"
-                                type="text"
-                                inputMode="decimal"
-                                dir="ltr"
-                                value={form.price}
-                                onChange={update('price')}
-                                required
-                                className={cn(
-                                    'w-full rounded-2xl border border-gold-border bg-white py-3.5 pe-28 ps-4 text-start text-base text-dark outline-none transition-colors focus:border-gold',
-                                )}
-                            />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div className="sm:col-span-2">
+                            <label
+                                htmlFor="price"
+                                className="mb-2 block text-start text-base font-bold text-dark"
+                            >
+                                السعر المطلوب
+                            </label>
+                            <div className="relative">
+                                <span className="pointer-events-none absolute inset-y-0 end-3 flex max-w-[45%] items-center text-sm font-bold text-gold">
+                                    {priceSuffix}
+                                </span>
+                                <input
+                                    id="price"
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    inputMode="decimal"
+                                    dir="ltr"
+                                    value={form.price}
+                                    onChange={update('price')}
+                                    required
+                                    className={cn(
+                                        'w-full rounded-2xl border border-gold-border bg-white py-3.5 pe-28 ps-4 text-start text-base text-dark outline-none transition-colors focus:border-gold',
+                                    )}
+                                />
+                            </div>
                         </div>
+
+                        <Select
+                            id="currency"
+                            label="العملة"
+                            value={form.currency}
+                            onChange={update('currency')}
+                            options={CURRENCY_OPTIONS}
+                            className={fieldClass}
+                        />
                     </div>
 
                     <Textarea

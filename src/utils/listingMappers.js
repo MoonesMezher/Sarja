@@ -2,6 +2,29 @@ import { REAL_ESTATE_TYPE_LABELS } from '@/constants/listings'
 import { CATEGORY_LABELS } from '@/constants/mockData'
 import { listingDetailPath } from '@/constants/routes'
 import { cleanQueryParams } from '@/utils/queryParams'
+import {
+    buildPricePayload,
+    canDeleteListing,
+    canEditListing,
+    canResubmitListing,
+    formatPriceLabel,
+    normalizeCarDetails,
+    normalizeLocation,
+    normalizePrice,
+    normalizeRealEstateDetails,
+} from '@/utils/listingNormalizers'
+
+export {
+    buildPricePayload,
+    canDeleteListing,
+    canEditListing,
+    canResubmitListing,
+    formatPriceLabel,
+    normalizeCarDetails,
+    normalizeLocation,
+    normalizePrice,
+    normalizeRealEstateDetails,
+}
 
 const formatNumber = (value) =>
     new Intl.NumberFormat('ar-SY', { numberingSystem: 'latn' }).format(
@@ -56,6 +79,23 @@ export const POST_TYPE_LABELS = {
     real_estate: 'عقار',
 }
 
+export const FUEL_TYPE_LABELS = {
+    gasoline: 'بنزين',
+    electric: 'كهرباء',
+    diesel: 'ديزل',
+    hybrid: 'هجين',
+}
+
+export const BODY_TYPE_LABELS = {
+    sedan: 'سيدان',
+    suv: 'SUV',
+    hatchback: 'هاتشباك',
+    coupe: 'كوبيه',
+    pickup: 'بيك أب',
+    van: 'فان',
+    convertible: 'كشف',
+}
+
 /**
  * Resolve listing post kind from category.type or detail payloads.
  * @param {Record<string, unknown>} listing
@@ -68,19 +108,6 @@ export const resolveListingKind = (listing) => {
     if (listing?.carDetail) return 'car'
     if (listing?.realEstateDetail) return 'real-estate'
     return 'real-estate'
-}
-
-/**
- * @param {string | number | null | undefined} price
- * @param {string} [listingType]
- */
-export const formatPriceLabel = (price, listingType) => {
-    const n = Number(price) || 0
-    const formatted = `${formatNumber(n)}$`
-    if (listingType === 'rental' || listingType === 'rent') {
-        return `${formatted}/شهرياً`
-    }
-    return formatted
 }
 
 /**
@@ -146,8 +173,13 @@ export const mapListingToCard = (listing) => {
     if (!listing) return null
 
     const offer = LISTING_TYPE_TO_OFFER[listing.listingType] ?? 'sale'
-    const car = listing.carDetail
-    const re = listing.realEstateDetail
+    const rawCar = listing.carDetail
+    const rawRe = listing.realEstateDetail
+    const car = rawCar ? normalizeCarDetails(rawCar) : null
+    const re = rawRe ? normalizeRealEstateDetails(rawRe) : null
+    const loc = normalizeLocation(rawRe ?? rawCar, listing.user)
+    const normalizedPrice = normalizePrice(listing.price)
+
     const images = Array.isArray(listing.images) ? listing.images : []
     const sortedImages = [...images].sort(
         (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0),
@@ -157,17 +189,11 @@ export const mapListingToCard = (listing) => {
         listing.thumbnail ||
         'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&q=80'
 
-    const locationParts = re
-        ? [re.region, re.village, re.street].filter(Boolean)
-        : listing.user?.location
-          ? [listing.user.location]
-          : []
-
     let specs = ''
     if (car) {
         specs = [
             TRANSMISSION_LABELS[car.transmission] ?? car.transmission,
-            car.carClass,
+            BODY_TYPE_LABELS[car.bodyType?.toLowerCase?.()] ?? car.bodyType,
             car.year,
         ]
             .filter(Boolean)
@@ -192,14 +218,24 @@ export const mapListingToCard = (listing) => {
         category: offer,
         categoryLabel: CATEGORY_LABELS[offer] ?? offer,
         listingType: listing.listingType,
-        price: Number(listing.price) || 0,
-        priceLabel: formatPriceLabel(listing.price, listing.listingType),
+        price: normalizedPrice.value ?? 0,
+        priceValue: normalizedPrice.value,
+        currency: normalizedPrice.currency,
+        priceLabel: formatPriceLabel(listing.price, listing.listingType, {
+            priceOnCall: Boolean(listing.priceOnCall),
+        }),
+        isNegotiable: Boolean(listing.isNegotiable),
+        priceOnCall: Boolean(listing.priceOnCall),
         image: imageUrl,
         images: sortedImages.map((img) => img.imageUrl).filter(Boolean),
         imageItems: sortedImages,
         categoryId: listing.categoryId ?? listing.category?.id ?? '',
         subCategoryId: re?.subCategoryId ?? '',
-        location: locationParts.join(' . '),
+        location: loc.label,
+        governorateId: loc.governorateId,
+        districtId: loc.districtId,
+        villageId: loc.villageId,
+        landmark: loc.landmark,
         specs,
         status: listing.status,
         statusLabel: STATUS_LABELS[listing.status] ?? listing.status,
@@ -214,12 +250,17 @@ export const mapListingToCard = (listing) => {
         sellerName: formatUserName(listing.user) || 'البائع',
         categoryMeta: listing.category ?? null,
         // car fields
+        brandId: car?.brandId,
+        modelId: car?.modelId,
         manufacturer: car?.company ?? '',
         model: car?.model ?? '',
         year: car?.year,
         mileage: car?.odometer != null ? `${formatNumber(car.odometer)} كم` : '',
         odometer: car?.odometer,
-        bodyType: car?.carClass ?? '',
+        bodyType: BODY_TYPE_LABELS[car?.bodyType?.toLowerCase?.()] ?? car?.bodyType ?? '',
+        bodyTypeRaw: car?.bodyType ?? '',
+        fuelType: FUEL_TYPE_LABELS[car?.fuelType] ?? car?.fuelType ?? '',
+        fuelTypeRaw: car?.fuelType,
         transmission: TRANSMISSION_LABELS[car?.transmission] ?? car?.transmission ?? '',
         transmissionRaw: car?.transmission,
         entryType: REGISTRATION_LABELS[car?.registrationType] ?? car?.registrationType ?? '',
@@ -231,19 +272,21 @@ export const mapListingToCard = (listing) => {
         propertyType: categoryDisplayLabel(listing.category?.name),
         type: categoryDisplayLabel(listing.category?.name),
         offer: CATEGORY_LABELS[offer] ?? offer,
-        ownership: OWNERSHIP_LABELS[re?.ownership?.name] ?? re?.ownership?.name ?? '',
+        ownership: OWNERSHIP_LABELS[re?.ownershipName] ?? re?.ownershipName ?? '',
         ownershipId: re?.ownershipId,
         area: re?.areaResidential
             ? `${formatNumber(re.areaResidential)} م²`
             : re?.areaLand
               ? `${formatNumber(re.areaLand)} م²`
               : '',
-        areaSqm: re?.areaResidential ?? re?.areaLand ?? 0,
-        floor: re?.floors != null ? `طابق ${re.floors}` : '',
+        areaSqm: re?.areaSqm ?? 0,
+        floor: re?.floorLabel ?? '',
+        floorNumber: re?.floorNumber,
+        totalFloors: re?.totalFloors,
         rooms: re?.rooms != null ? `${re.rooms} غرف` : '',
-        region: re?.region ?? '',
-        village: re?.village ?? '',
-        street: re?.street ?? '',
+        region: loc.region,
+        village: loc.village,
+        street: loc.street,
         raw: listing,
     }
 }
@@ -259,16 +302,21 @@ export const carFiltersToParams = (filters = {}, extra = {}) => {
     if (filters.offerType && OFFER_TO_LISTING_TYPE[filters.offerType]) {
         params.listingType = OFFER_TO_LISTING_TYPE[filters.offerType]
     }
+    if (filters.currency) params.currency = filters.currency
+    if (filters.brandId) params.brandId = filters.brandId
+    if (filters.modelId) params.modelId = filters.modelId
     if (filters.manufacturer) params.company = filters.manufacturer
     if (filters.transmission) params.transmission = filters.transmission
+    if (filters.fuelType) params.fuelType = filters.fuelType
+    if (filters.governorateId) params.governorateId = Number(filters.governorateId)
     if (filters.bodyType) {
-        const bodyMap = {
-            سيدان: 'Sedan',
-            SUV: 'SUV',
-            هاتشباك: 'Hatchback',
-            'بيك أب': 'Pickup',
+        const legacyBodyMap = {
+            سيدان: 'sedan',
+            SUV: 'suv',
+            هاتشباك: 'hatchback',
+            'بيك أب': 'pickup',
         }
-        params.carClass = bodyMap[filters.bodyType] ?? filters.bodyType
+        params.bodyType = legacyBodyMap[filters.bodyType] ?? filters.bodyType
     }
     if (filters.priceRange === 'under10k') {
         params.maxPrice = 9999
@@ -292,6 +340,9 @@ export const realEstateFiltersToParams = (filters = {}, extra = {}) => {
     if (filters.offerType && OFFER_TO_LISTING_TYPE[filters.offerType]) {
         params.listingType = OFFER_TO_LISTING_TYPE[filters.offerType]
     }
+    if (filters.currency) params.currency = filters.currency
+    if (filters.governorateId) params.governorateId = Number(filters.governorateId)
+    if (filters.districtId) params.districtId = Number(filters.districtId)
     if (filters.priceRange === 'under10k') {
         params.maxPrice = 9999
     } else if (filters.priceRange === '10k-30k') {

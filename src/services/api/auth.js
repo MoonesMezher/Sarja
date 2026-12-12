@@ -102,3 +102,9 @@ export const changePassword = async (payload) => {
     const data = unwrap(await apiClient.patch('/users/change-password', payload))
     return data
 }
+
+/** Revoke current JWT token on the server. */
+export const logout = async () => {
+    const data = unwrap(await apiClient.post('/auth/logout'))
+    return data
+}

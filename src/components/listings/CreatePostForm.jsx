@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CategoryKindPicker } from '@/components/listings/CategoryKindPicker'
+import {
+    CarDetailsFields,
+    LocationCascadeFields,
+} from '@/components/listings/ListingFormFields'
+import {
+    CURRENCY_OPTIONS,
+    buildListingPayload,
+    resolveRealEstateFloorMode,
+} from '@/components/listings/listingFormHelpers'
 import { ListingImageField } from '@/components/listings/ListingImageField'
 import { PostFormHeader } from '@/components/listings/PostFormHeader'
 import { Button, Input, Select, Textarea, LoadingState } from '@/components/ui'
 import { Container } from '@/components/ui/Container'
-import { SYRIAN_CITY_OPTIONS } from '@/constants/cities'
+import { OFFER_TYPE_OPTIONS } from '@/constants/filters'
 import { MAX_LISTING_IMAGES } from '@/constants/listings'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/context/AuthContext'
@@ -26,11 +35,10 @@ import { getApiErrorMessage } from '@/utils'
 import { cn } from '@/lib/cn'
 
 const fieldClass = 'rounded-2xl'
-
-const parsePrice = (value) => Number(String(value).replace(/[^\d.]/g, '')) || 0
+const offerFormOptions = OFFER_TYPE_OPTIONS.filter((o) => o.value)
 
 /**
- * Create-post form matching create-post-screen.pdf
+ * Create-post form supporting Sarja API v4.0
  * @param {{ kind: 'car' | 'real-estate' }} props
  */
 export const CreatePostForm = ({ kind: initialKind }) => {
@@ -48,11 +56,35 @@ export const CreatePostForm = ({ kind: initialKind }) => {
         title: '',
         description: '',
         price: '',
-        city: '',
+        currency: 'Dollar',
         phone: user?.phone ?? '',
         categoryId: '',
         ownershipId: '',
         offerType: 'sale',
+        governorateId: '',
+        districtId: '',
+        villageId: '',
+        landmark: '',
+        street: '',
+        // car
+        brandId: '',
+        modelId: '',
+        company: '',
+        model: '',
+        bodyType: '',
+        fuelType: 'gasoline',
+        year: String(new Date().getFullYear()),
+        odometer: '',
+        transmission: 'automatic',
+        registrationType: 'old',
+        mechanicalCondition: 'clean',
+        usedPartsDetails: '',
+        // real estate
+        areaLand: '',
+        areaResidential: '',
+        floorNumber: '',
+        totalFloors: '',
+        rooms: '',
     })
 
     useUnsavedChanges(dirty && !createMutation.isPending)
@@ -80,12 +112,19 @@ export const CreatePostForm = ({ kind: initialKind }) => {
         label: OWNERSHIP_LABELS[s.name] ?? s.name,
     }))
 
+    const floorMode = useMemo(() => {
+        const selectedId = form.categoryId || reCategoryOptions[0]?.value
+        return resolveRealEstateFloorMode(categories, selectedId)
+    }, [categories, form.categoryId, reCategoryOptions])
+
     const markDirty = () => setDirty(true)
 
-    const update = (key) => (e) => {
+    const patchForm = (patch) => {
         markDirty()
-        setForm((prev) => ({ ...prev, [key]: e.target.value }))
+        setForm((prev) => ({ ...prev, ...patch }))
     }
+
+    const update = (key) => (e) => patchForm({ [key]: e.target.value })
 
     const onKindChange = (next) => {
         if (next === kind) return
@@ -120,60 +159,39 @@ export const CreatePostForm = ({ kind: initialKind }) => {
         e.preventDefault()
         setApiError('')
 
-        const price = parsePrice(form.price)
         const listingType = OFFER_TO_LISTING_TYPE[form.offerType] || 'buy'
 
         try {
-            let payload
+            let categoryId
+            let subCategoryId
+            let ownershipId
 
             if (kind === 'car') {
-                const categoryId = resolveCarCategoryId(categories, form.categoryId)
+                categoryId = resolveCarCategoryId(categories, form.categoryId)
                 if (!categoryId) {
                     setApiError('لا توجد فئات سيارات متاحة. حاول لاحقاً.')
                     return
                 }
-                const titleParts = form.title.trim().split(/\s+/).filter(Boolean)
-                payload = {
-                    title: form.title,
-                    description: form.description || form.title,
-                    price,
-                    listingType,
-                    categoryId,
-                    carDetail: {
-                        company: titleParts[0] || 'غير محدد',
-                        model: titleParts.slice(1).join(' ') || titleParts[0] || 'غير محدد',
-                        year: new Date().getFullYear(),
-                        odometer: 0,
-                        registrationType: 'old',
-                        transmission: 'automatic',
-                        mechanicalCondition: 'clean',
-                    },
-                }
             } else {
-                const { categoryId, subCategoryId } = resolveRealEstateCategoryIds(
-                    categories,
-                    form.categoryId,
-                )
-                const ownershipId = form.ownershipId || ownershipOptions[0]?.value
+                const resolved = resolveRealEstateCategoryIds(categories, form.categoryId)
+                categoryId = resolved.categoryId
+                subCategoryId = resolved.subCategoryId
+                ownershipId = form.ownershipId || ownershipOptions[0]?.value
                 if (!categoryId || !subCategoryId || !ownershipId) {
                     setApiError('البيانات المرجعية غير مكتملة. حاول لاحقاً.')
                     return
                 }
-                payload = {
-                    title: form.title,
-                    description: form.description || form.title,
-                    price,
-                    listingType,
-                    categoryId,
-                    realEstateDetail: {
-                        subCategoryId,
-                        ownershipId,
-                        region: form.city || 'غير محدد',
-                        village: form.city || 'غير محدد',
-                        street: '—',
-                    },
-                }
             }
+
+            const payload = buildListingPayload({
+                kind,
+                form,
+                listingType,
+                categoryId,
+                subCategoryId,
+                ownershipId,
+                floorMode,
+            })
 
             const files = images.map((img) => img.file).filter(Boolean)
             await createMutation.mutateAsync({ payload, files })
@@ -200,6 +218,7 @@ export const CreatePostForm = ({ kind: initialKind }) => {
     }
 
     const kindCategoryOptions = kind === 'car' ? carCategoryOptions : reCategoryOptions
+    const currencySymbol = form.currency === 'lira' ? 'ل.س' : '$'
 
     return (
         <div className="min-h-screen bg-surface pb-10 pt-4 md:pb-14 md:pt-8">
@@ -212,7 +231,11 @@ export const CreatePostForm = ({ kind: initialKind }) => {
                     <Input
                         id="title"
                         label="عنوان الإعلان"
-                        placeholder="مثال: شقة سكنية مميزة للبيع"
+                        placeholder={
+                            kind === 'car'
+                                ? 'مثال: كيا سيراتو 2018'
+                                : 'مثال: شقة سكنية مميزة للبيع'
+                        }
                         value={form.title}
                         onChange={update('title')}
                         className={fieldClass}
@@ -229,54 +252,67 @@ export const CreatePostForm = ({ kind: initialKind }) => {
                         required
                     />
 
-                    <div className="w-full">
-                        <label
-                            htmlFor="price"
-                            className="mb-2 block text-start text-base font-bold text-dark"
-                        >
-                            السعر
-                        </label>
-                        <div className="relative">
-                            <span className="pointer-events-none absolute inset-y-0 end-4 flex items-center text-lg font-bold text-gold">
-                                $
-                            </span>
-                            <input
-                                id="price"
-                                type="text"
-                                inputMode="decimal"
-                                dir="ltr"
-                                placeholder="0.00"
-                                value={form.price}
-                                onChange={update('price')}
-                                required
-                                className={cn(
-                                    'w-full rounded-2xl border border-gold-border bg-white py-3.5 pe-10 ps-4 text-start text-base text-dark outline-none transition-colors placeholder:text-muted/60 focus:border-gold',
-                                )}
-                            />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div className="sm:col-span-2">
+                            <label
+                                htmlFor="price"
+                                className="mb-2 block text-start text-base font-bold text-dark"
+                            >
+                                السعر
+                            </label>
+                            <div className="relative">
+                                <span className="pointer-events-none absolute inset-y-0 end-4 flex items-center text-sm font-bold text-gold">
+                                    {currencySymbol}
+                                </span>
+                                <input
+                                    id="price"
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    inputMode="decimal"
+                                    dir="ltr"
+                                    placeholder="0"
+                                    value={form.price}
+                                    onChange={update('price')}
+                                    required
+                                    className={cn(
+                                        'w-full rounded-2xl border border-gold-border bg-white py-3.5 pe-14 ps-4 text-start text-base text-dark outline-none transition-colors placeholder:text-muted/60 focus:border-gold',
+                                    )}
+                                />
+                            </div>
                         </div>
+
+                        <Select
+                            id="currency"
+                            label="العملة"
+                            value={form.currency}
+                            onChange={update('currency')}
+                            options={CURRENCY_OPTIONS}
+                            className={fieldClass}
+                        />
                     </div>
 
-                    <Select
-                        id="city"
-                        label="المدينة"
-                        placeholder="اختر المدينة"
-                        value={form.city}
-                        onChange={update('city')}
-                        options={SYRIAN_CITY_OPTIONS}
-                        className={fieldClass}
-                        required
-                    />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <Select
+                            id="offerType"
+                            label="نوع العرض"
+                            value={form.offerType}
+                            onChange={update('offerType')}
+                            options={offerFormOptions}
+                            className={fieldClass}
+                        />
 
-                    <Input
-                        id="phone"
-                        label="رقم الهاتف"
-                        type="tel"
-                        placeholder="+964 7xx xxxx xxx"
-                        value={form.phone}
-                        onChange={update('phone')}
-                        className={fieldClass}
-                        required
-                    />
+                        <Input
+                            id="phone"
+                            label="رقم الهاتف"
+                            type="tel"
+                            placeholder="0999123456"
+                            value={form.phone}
+                            onChange={update('phone')}
+                            className={fieldClass}
+                            required
+                        />
+                    </div>
 
                     {kindCategoryOptions.length > 0 && (
                         <Select
@@ -290,17 +326,97 @@ export const CreatePostForm = ({ kind: initialKind }) => {
                         />
                     )}
 
-                    {kind === 'real-estate' && ownershipOptions.length > 0 && (
-                        <Select
-                            id="ownershipId"
-                            label="حالة التملك"
-                            placeholder="اختر حالة التملك"
-                            value={form.ownershipId}
-                            onChange={update('ownershipId')}
-                            options={ownershipOptions}
-                            className={fieldClass}
-                        />
+                    {kind === 'car' ? (
+                        <CarDetailsFields form={form} onPatch={patchForm} />
+                    ) : (
+                        <div className="space-y-4">
+                            {ownershipOptions.length > 0 && (
+                                <Select
+                                    id="ownershipId"
+                                    label="حالة التملك"
+                                    placeholder="اختر حالة التملك"
+                                    value={form.ownershipId}
+                                    onChange={update('ownershipId')}
+                                    options={ownershipOptions}
+                                    className={fieldClass}
+                                />
+                            )}
+
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                {(floorMode === 'land' || floorMode === 'villa') && (
+                                    <Input
+                                        id="areaLand"
+                                        label="مساحة الأرض (م²)"
+                                        type="number"
+                                        min="0"
+                                        value={form.areaLand}
+                                        onChange={update('areaLand')}
+                                        className={fieldClass}
+                                    />
+                                )}
+                                {floorMode !== 'land' && (
+                                    <Input
+                                        id="areaResidential"
+                                        label="المساحة السكنية / البناء (م²)"
+                                        type="number"
+                                        min="0"
+                                        value={form.areaResidential}
+                                        onChange={update('areaResidential')}
+                                        className={fieldClass}
+                                    />
+                                )}
+                                {floorMode === 'unit' && (
+                                    <Input
+                                        id="floorNumber"
+                                        label="رقم الطابق"
+                                        type="number"
+                                        value={form.floorNumber}
+                                        onChange={update('floorNumber')}
+                                        className={fieldClass}
+                                    />
+                                )}
+                                {floorMode === 'villa' && (
+                                    <Input
+                                        id="totalFloors"
+                                        label="عدد الطوابق"
+                                        type="number"
+                                        min="1"
+                                        value={form.totalFloors}
+                                        onChange={update('totalFloors')}
+                                        className={fieldClass}
+                                    />
+                                )}
+                                {floorMode !== 'land' && (
+                                    <Input
+                                        id="rooms"
+                                        label="عدد الغرف"
+                                        type="number"
+                                        min="0"
+                                        value={form.rooms}
+                                        onChange={update('rooms')}
+                                        className={fieldClass}
+                                    />
+                                )}
+                            </div>
+
+                            <Input
+                                id="street"
+                                label="الشارع (اختياري)"
+                                placeholder="مثال: شارع النصر"
+                                value={form.street}
+                                onChange={update('street')}
+                                className={fieldClass}
+                            />
+                        </div>
                     )}
+
+                    <LocationCascadeFields
+                        governorateId={form.governorateId}
+                        districtId={form.districtId}
+                        villageId={form.villageId}
+                        landmark={form.landmark}
+                        onChange={patchForm}
+                    />
 
                     <ListingImageField
                         mode="create"

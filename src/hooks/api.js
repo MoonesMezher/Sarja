@@ -8,6 +8,8 @@ import * as reviewsApi from '@/services/api/reviews'
 import * as adminListingsApi from '@/services/api/adminListings'
 import * as adminUsersApi from '@/services/api/adminUsers'
 import * as adminReviewsApi from '@/services/api/adminReviews'
+import * as carsApi from '@/services/api/cars'
+import * as locationsApi from '@/services/api/locations'
 import { queryKeys } from '@/lib/query-keys'
 import { mapListingToCard, mapUser } from '@/utils/listingMappers'
 
@@ -372,5 +374,143 @@ export const useAdminCreateReviewMutation = () => {
     return useMutation({
         mutationFn: adminReviewsApi.adminCreateReview,
         onSuccess: (_data, vars) => invalidateReviewQueries(qc, vars.listingId),
+    })
+}
+
+/** Cars reference data */
+export const useCarBrands = (options = {}) =>
+    useQuery({
+        queryKey: queryKeys.carBrands,
+        queryFn: () => carsApi.getCarBrands(),
+        staleTime: 10 * 60_000,
+        ...options,
+    })
+
+export const useCarModels = (brandId, bodyType, options = {}) =>
+    useQuery({
+        queryKey: queryKeys.carModels(brandId, bodyType),
+        queryFn: () =>
+            carsApi.getCarModelsByBrand(brandId, bodyType ? { bodyType } : {}),
+        enabled: Boolean(brandId),
+        staleTime: 10 * 60_000,
+        ...options,
+    })
+
+export const useCarClasses = (options = {}) =>
+    useQuery({
+        queryKey: queryKeys.carClasses,
+        queryFn: () => carsApi.getCarClasses(),
+        staleTime: 10 * 60_000,
+        ...options,
+    })
+
+/** Locations hierarchy */
+export const useGovernorates = (params = {}, options = {}) =>
+    useQuery({
+        queryKey: queryKeys.governorates(params),
+        queryFn: () => locationsApi.getGovernorates(params),
+        staleTime: 10 * 60_000,
+        ...options,
+    })
+
+export const useDistricts = (governorateId, params = {}, options = {}) =>
+    useQuery({
+        queryKey: queryKeys.districts(governorateId, params),
+        queryFn: async () => {
+            const res = await locationsApi.getDistrictsByGovernorate(governorateId, params)
+            return res.districts
+        },
+        enabled: Boolean(governorateId),
+        staleTime: 10 * 60_000,
+        ...options,
+    })
+
+export const useVillages = (districtId, params = {}, options = {}) =>
+    useQuery({
+        queryKey: queryKeys.villages(districtId, params),
+        queryFn: async () => {
+            const res = await locationsApi.getVillagesByDistrict(districtId, params)
+            return res.villages
+        },
+        enabled: Boolean(districtId),
+        staleTime: 10 * 60_000,
+        ...options,
+    })
+
+export const useCreateCarBrandMutation = () => {
+    const qc = useQueryClient()
+    return useMutation({
+        mutationFn: (payload) => carsApi.createCarBrand(payload),
+        onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.carBrands }),
+    })
+}
+
+export const useUpdateCarBrandMutation = () => {
+    const qc = useQueryClient()
+    return useMutation({
+        mutationFn: ({ id, name }) => carsApi.updateCarBrand(id, { name }),
+        onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.carBrands }),
+    })
+}
+
+export const useDeleteCarBrandMutation = () => {
+    const qc = useQueryClient()
+    return useMutation({
+        mutationFn: (id) => carsApi.deleteCarBrand(id),
+        onSuccess: (_data, id) => {
+            qc.invalidateQueries({ queryKey: queryKeys.carBrands })
+            qc.removeQueries({ queryKey: ['carModels', id] })
+        },
+    })
+}
+
+export const useCreateCarModelMutation = () => {
+    const qc = useQueryClient()
+    return useMutation({
+        mutationFn: ({ brandId, name }) => carsApi.createCarModel(brandId, { name }),
+        onSuccess: (_data, vars) =>
+            qc.invalidateQueries({ queryKey: ['carModels', vars.brandId] }),
+    })
+}
+
+export const useUpdateCarModelMutation = () => {
+    const qc = useQueryClient()
+    return useMutation({
+        mutationFn: ({ brandId, id, name }) => carsApi.updateCarModel(brandId, id, { name }),
+        onSuccess: (_data, vars) =>
+            qc.invalidateQueries({ queryKey: ['carModels', vars.brandId] }),
+    })
+}
+
+export const useDeleteCarModelMutation = () => {
+    const qc = useQueryClient()
+    return useMutation({
+        mutationFn: ({ brandId, id }) => carsApi.deleteCarModel(brandId, id),
+        onSuccess: (_data, vars) =>
+            qc.invalidateQueries({ queryKey: ['carModels', vars.brandId] }),
+    })
+}
+
+export const useCreateCategoryMutation = () => {
+    const qc = useQueryClient()
+    return useMutation({
+        mutationFn: (payload) => categoriesApi.createCategory(payload),
+        onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.categories }),
+    })
+}
+
+export const useUpdateCategoryMutation = () => {
+    const qc = useQueryClient()
+    return useMutation({
+        mutationFn: ({ id, name }) => categoriesApi.updateCategory(id, { name }),
+        onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.categories }),
+    })
+}
+
+export const useDeleteCategoryMutation = () => {
+    const qc = useQueryClient()
+    return useMutation({
+        mutationFn: (id) => categoriesApi.deleteCategory(id),
+        onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.categories }),
     })
 }

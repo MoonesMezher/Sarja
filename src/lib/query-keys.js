@@ -13,4 +13,10 @@ export const queryKeys = {
     adminUsers: (params) => ['adminUsers', params ?? {}],
     adminDashboardStats: ['adminDashboardStats'],
     adminPendingReviews: ['adminPendingReviews'],
+    carBrands: ['carBrands'],
+    carModels: (brandId, bodyType) => ['carModels', brandId ?? '', bodyType ?? ''],
+    carClasses: ['carClasses'],
+    governorates: (params) => ['governorates', params ?? {}],
+    districts: (governorateId, params) => ['districts', governorateId ?? '', params ?? {}],
+    villages: (districtId, params) => ['villages', districtId ?? '', params ?? {}],
 }

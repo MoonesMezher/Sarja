@@ -22,7 +22,12 @@ import { ROUTES, listingDetailPath, listingEditPath } from '@/constants/routes'
 import { useConfirm } from '@/context/ConfirmContext'
 import { useAuth } from '@/context/AuthContext'
 import { useDeleteListingMutation, useMyListings, useSubmitListingMutation } from '@/hooks/api'
-import { getApiErrorMessage } from '@/utils'
+import {
+    canDeleteListing,
+    canEditListing,
+    canResubmitListing,
+    getApiErrorMessage,
+} from '@/utils'
 
 const seo = getRouteSeo('dashboard')
 
@@ -184,14 +189,16 @@ export const UserDashboardPage = () => {
                                             </div>
                                         </Link>
                                         <div className="flex flex-wrap gap-2 px-2.5 pb-2.5">
-                                            <Link
-                                                to={listingEditPath(ad)}
-                                                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gold-border py-1.5 text-sm font-medium text-gold hover:bg-gold/5"
-                                            >
-                                                <Pencil className="size-3.5" aria-hidden />
-                                                تعديل
-                                            </Link>
-                                            {ad.status === 'rejected' && (
+                                            {canEditListing(ad.status) && (
+                                                <Link
+                                                    to={listingEditPath(ad)}
+                                                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gold-border py-1.5 text-sm font-medium text-gold hover:bg-gold/5"
+                                                >
+                                                    <Pencil className="size-3.5" aria-hidden />
+                                                    تعديل
+                                                </Link>
+                                            )}
+                                            {canResubmitListing(ad.status) && (
                                                 <button
                                                     type="button"
                                                     onClick={() => handleResubmit(ad.id)}
@@ -206,23 +213,25 @@ export const UserDashboardPage = () => {
                                                     إعادة تقديم
                                                 </button>
                                             )}
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDelete(ad.id)}
-                                                disabled={deletingId === ad.id}
-                                                className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-danger py-1.5 text-sm font-medium text-danger hover:bg-danger/5 disabled:cursor-not-allowed disabled:opacity-50"
-                                            >
-                                                {deletingId === ad.id ? (
-                                                    <Spinner
-                                                        size="sm"
-                                                        className="border-danger/25 border-t-danger border-e-danger/40"
-                                                        label="جاري الحذف..."
-                                                    />
-                                                ) : (
-                                                    <Trash2 className="size-3.5" aria-hidden />
-                                                )}
-                                                حذف
-                                            </button>
+                                            {canDeleteListing(ad.status) && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDelete(ad.id)}
+                                                    disabled={deletingId === ad.id}
+                                                    className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-danger py-1.5 text-sm font-medium text-danger hover:bg-danger/5 disabled:cursor-not-allowed disabled:opacity-50"
+                                                >
+                                                    {deletingId === ad.id ? (
+                                                        <Spinner
+                                                            size="sm"
+                                                            className="border-danger/25 border-t-danger border-e-danger/40"
+                                                            label="جاري الحذف..."
+                                                        />
+                                                    ) : (
+                                                        <Trash2 className="size-3.5" aria-hidden />
+                                                    )}
+                                                    حذف
+                                                </button>
+                                            )}
                                         </div>
                                     </article>
                                 )

@@ -6,18 +6,42 @@ import {
     useCreateReviewMutation,
     useDeleteReviewMutation,
     useListingReviews,
+    useUpdateReviewMutation,
 } from '@/hooks/api'
 import { getApiErrorMessage } from '@/utils'
 import { cn } from '@/lib/cn'
 
+const StarRatingInput = ({ value, onChange, label = 'التقييم' }) => (
+    <div className="flex gap-1" role="radiogroup" aria-label={label}>
+        {[1, 2, 3, 4, 5].map((starValue) => (
+            <button
+                key={starValue}
+                type="button"
+                aria-checked={value === starValue}
+                role="radio"
+                className="p-1"
+                onClick={() => onChange(starValue)}
+            >
+                <Star
+                    className={cn(
+                        'size-6',
+                        starValue <= value ? 'fill-gold text-gold' : 'text-muted/40',
+                    )}
+                />
+            </button>
+        ))}
+    </div>
+)
+
 /**
- * Listing reviews: load approved reviews + allow authenticated users to submit.
+ * Listing reviews: load approved reviews + allow authenticated users to submit, edit, and delete their own.
  * @param {{ listingId: string }} props
  */
 export const ListingReviews = ({ listingId }) => {
     const { isAuthenticated, user } = useAuth()
     const { data: reviews = [], isLoading, isError } = useListingReviews(listingId)
     const createMutation = useCreateReviewMutation()
+    const updateMutation = useUpdateReviewMutation()
     const deleteMutation = useDeleteReviewMutation()
 
     const [rating, setRating] = useState(5)
@@ -25,9 +49,15 @@ export const ListingReviews = ({ listingId }) => {
     const [formError, setFormError] = useState('')
     const [formSuccess, setFormSuccess] = useState('')
 
-    const myReview = reviews.find(
-        (r) => r.userId === user?.id || r.user?.id === user?.id,
-    )
+    const [isEditing, setIsEditing] = useState(false)
+    const [editRating, setEditRating] = useState(5)
+    const [editComment, setEditComment] = useState('')
+    const [editError, setEditError] = useState('')
+    const [editSuccess, setEditSuccess] = useState('')
+
+    const myReview = isAuthenticated
+        ? reviews.find((r) => r.userId === user?.id || r.user?.id === user?.id)
+        : undefined
 
     const onSubmit = async (e) => {
         e.preventDefault()
@@ -48,11 +78,51 @@ export const ListingReviews = ({ listingId }) => {
         }
     }
 
+    const onStartEdit = (review) => {
+        if (!isAuthenticated || !myReview || myReview.id !== review.id) return
+        setEditRating(Number(review.rating) || 5)
+        setEditComment(review.comment ?? '')
+        setEditError('')
+        setEditSuccess('')
+        setIsEditing(true)
+    }
+
+    const onCancelEdit = () => {
+        setIsEditing(false)
+        setEditError('')
+    }
+
+    const onSaveEdit = async (e) => {
+        e.preventDefault()
+        if (!isAuthenticated || !myReview?.id) return
+        const numericRating = Number(editRating)
+        if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
+            setEditError('يرجى اختيار تقييم من 1 إلى 5')
+            return
+        }
+        setEditError('')
+        setEditSuccess('')
+        try {
+            await updateMutation.mutateAsync({
+                id: myReview.id,
+                listingId,
+                rating: numericRating,
+                comment: editComment.trim(),
+            })
+            setIsEditing(false)
+            setEditSuccess('تم تحديث تقييمك بنجاح')
+        } catch (err) {
+            setEditError(getApiErrorMessage(err) || 'تعذر تحديث التقييم')
+        }
+    }
+
     const onDeleteMine = async () => {
-        if (!myReview?.id) return
+        if (!isAuthenticated || !myReview?.id) return
         setFormError('')
+        setEditError('')
         try {
             await deleteMutation.mutateAsync({ id: myReview.id, listingId })
+            setIsEditing(false)
         } catch (err) {
             setFormError(getApiErrorMessage(err) || 'تعذر حذف التقييم')
         }
@@ -63,6 +133,12 @@ export const ListingReviews = ({ listingId }) => {
             <h2 id="reviews-heading" className="mb-4 text-start text-lg font-bold text-dark">
                 التقييمات
             </h2>
+
+            {editSuccess && (
+                <p className="mb-3 text-start text-sm text-success" role="status">
+                    {editSuccess}
+                </p>
+            )}
 
             {isLoading ? (
                 <LoadingState size="sm" label="جاري تحميل التقييمات..." />
@@ -75,74 +151,112 @@ export const ListingReviews = ({ listingId }) => {
                 />
             ) : (
                 <ul className="space-y-3">
-                    {reviews.map((review) => (
-                        <li
-                            key={review.id}
-                            className="rounded-2xl border border-gold-border/50 bg-white px-4 py-3 text-start"
-                        >
-                            <div className="flex items-center gap-2">
-                                <div className="flex text-gold" aria-label={`تقييم ${review.rating}`}>
-                                    {Array.from({ length: 5 }).map((_, i) => (
-                                        <Star
-                                            key={i}
-                                            className={cn(
-                                                'size-3.5',
-                                                i < (review.rating ?? 0)
-                                                    ? 'fill-gold text-gold'
-                                                    : 'text-muted/40',
-                                            )}
-                                            aria-hidden
-                                        />
-                                    ))}
+                    {reviews.map((review) => {
+                        const isMine = Boolean(myReview?.id && myReview.id === review.id)
+                        return (
+                            <li
+                                key={review.id}
+                                className="rounded-2xl border border-gold-border/50 bg-white px-4 py-3 text-start"
+                            >
+                                <div className="flex items-center gap-2">
+                                    <div className="flex text-gold" aria-label={`تقييم ${review.rating}`}>
+                                        {Array.from({ length: 5 }).map((_, i) => (
+                                            <Star
+                                                key={i}
+                                                className={cn(
+                                                    'size-3.5',
+                                                    i < (review.rating ?? 0)
+                                                        ? 'fill-gold text-gold'
+                                                        : 'text-muted/40',
+                                                )}
+                                                aria-hidden
+                                            />
+                                        ))}
+                                    </div>
+                                    <span className="text-sm font-semibold text-dark">
+                                        {review.user?.firstName ||
+                                            review.userName ||
+                                            'مستخدم'}
+                                    </span>
                                 </div>
-                                <span className="text-sm font-semibold text-dark">
-                                    {review.user?.firstName ||
-                                        review.userName ||
-                                        'مستخدم'}
-                                </span>
-                            </div>
-                            {review.comment && (
-                                <p className="mt-2 text-sm text-muted">{review.comment}</p>
-                            )}
-                            {myReview?.id === review.id && (
-                                <button
-                                    type="button"
-                                    className="mt-2 text-xs font-semibold text-danger"
-                                    onClick={onDeleteMine}
-                                    disabled={deleteMutation.isPending}
-                                >
-                                    حذف تقييمي
-                                </button>
-                            )}
-                        </li>
-                    ))}
+
+                                {isMine && isEditing ? (
+                                    <form onSubmit={onSaveEdit} className="mt-3 space-y-3">
+                                        <StarRatingInput
+                                            value={editRating}
+                                            onChange={setEditRating}
+                                            label="تعديل التقييم"
+                                        />
+                                        <Textarea
+                                            id={`edit-review-comment-${review.id}`}
+                                            label="تعديل التعليق"
+                                            value={editComment}
+                                            onChange={(e) => setEditComment(e.target.value)}
+                                            rows={3}
+                                            placeholder="اكتب رأيك عن الإعلان..."
+                                        />
+                                        {editError && (
+                                            <p className="text-start text-sm text-danger" role="alert">
+                                                {editError}
+                                            </p>
+                                        )}
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button
+                                                type="submit"
+                                                size="sm"
+                                                loading={updateMutation.isPending}
+                                                disabled={updateMutation.isPending}
+                                            >
+                                                حفظ التعديل
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={onCancelEdit}
+                                                disabled={updateMutation.isPending}
+                                            >
+                                                إلغاء
+                                            </Button>
+                                        </div>
+                                    </form>
+                                ) : (
+                                    <>
+                                        {review.comment && (
+                                            <p className="mt-2 text-sm text-muted">{review.comment}</p>
+                                        )}
+                                        {isMine && (
+                                            <div className="mt-2 flex items-center gap-4">
+                                                <button
+                                                    type="button"
+                                                    className="text-xs font-semibold text-gold"
+                                                    onClick={() => onStartEdit(review)}
+                                                    disabled={deleteMutation.isPending}
+                                                >
+                                                    تعديل تقييمي
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="text-xs font-semibold text-danger"
+                                                    onClick={onDeleteMine}
+                                                    disabled={deleteMutation.isPending}
+                                                >
+                                                    حذف تقييمي
+                                                </button>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </li>
+                        )
+                    })}
                 </ul>
             )}
 
             {isAuthenticated && !myReview && (
                 <form onSubmit={onSubmit} className="mt-5 space-y-3">
                     <p className="text-start text-sm font-bold text-dark">أضف تقييمك</p>
-                    <div className="flex gap-1" role="radiogroup" aria-label="التقييم">
-                        {[1, 2, 3, 4, 5].map((value) => (
-                            <button
-                                key={value}
-                                type="button"
-                                aria-checked={rating === value}
-                                role="radio"
-                                className="p-1"
-                                onClick={() => setRating(value)}
-                            >
-                                <Star
-                                    className={cn(
-                                        'size-6',
-                                        value <= rating
-                                            ? 'fill-gold text-gold'
-                                            : 'text-muted/40',
-                                    )}
-                                />
-                            </button>
-                        ))}
-                    </div>
+                    <StarRatingInput value={rating} onChange={setRating} />
                     <Textarea
                         id="review-comment"
                         label="تعليقك"

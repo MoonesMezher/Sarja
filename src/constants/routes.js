@@ -21,6 +21,8 @@ export const ROUTES = {
     adminArchived: '/admin/archived',
     adminUsers: '/admin/users',
     adminReviews: '/admin/reviews',
+    adminCars: '/admin/cars',
+    adminCategories: '/admin/categories',
     notFound: '/not-found',
 }
 

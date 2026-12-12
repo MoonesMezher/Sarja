@@ -11,6 +11,8 @@ import {
 } from '@/features/admin/pages/AdminListingsPage'
 import { AdminUsersPage } from '@/features/admin/pages/AdminUsersPage'
 import { AdminReviewsPage } from '@/features/admin/pages/AdminReviewsPage'
+import { AdminCarCatalogPage } from '@/features/admin/pages/AdminCarCatalogPage'
+import { AdminCategoriesPage } from '@/features/admin/pages/AdminCategoriesPage'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { SignupPage } from '@/features/auth/pages/SignupPage'
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage'
@@ -142,6 +144,22 @@ const router = createBrowserRouter([
                 element: (
                     <ProtectedRoute admin>
                         <AdminReviewsPage />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: ROUTES.adminCars,
+                element: (
+                    <ProtectedRoute admin>
+                        <AdminCarCatalogPage />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: ROUTES.adminCategories,
+                element: (
+                    <ProtectedRoute admin>
+                        <AdminCategoriesPage />
                     </ProtectedRoute>
                 ),
             },

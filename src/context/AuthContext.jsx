@@ -14,6 +14,7 @@ import {
     getStoredToken,
     getStoredUser,
     login as loginRequest,
+    logout as logoutRequest,
     register as registerRequest,
     setDashboardStats,
     setSession,
@@ -94,12 +95,20 @@ export const AuthProvider = ({ children }) => {
         [applySession],
     )
 
-    const logout = useCallback(() => {
-        clearSession()
-        setToken(null)
-        setUserState(null)
-        setDashboardStatsState(null)
-        queryClient.clear()
+    const logout = useCallback(async () => {
+        try {
+            if (getStoredToken()) {
+                await logoutRequest()
+            }
+        } catch {
+            // Always clear local session even if server logout fails
+        } finally {
+            clearSession()
+            setToken(null)
+            setUserState(null)
+            setDashboardStatsState(null)
+            queryClient.clear()
+        }
     }, [])
 
     useEffect(() => {

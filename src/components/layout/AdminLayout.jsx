@@ -5,6 +5,7 @@ import {
     Car,
     CheckCircle,
     FileText,
+    FolderTree,
     Home,
     LogOut,
     MessageSquare,
@@ -29,6 +30,8 @@ const adminLinks = [
     { to: ROUTES.adminArchived, label: 'المنشورات المؤرشفة', icon: Archive },
     { to: ROUTES.adminReviews, label: 'التقييمات', icon: MessageSquare },
     { to: ROUTES.adminUsers, label: 'المستخدمون', icon: Users },
+    { to: ROUTES.adminCars, label: 'دليل السيارات', icon: Car },
+    { to: ROUTES.adminCategories, label: 'الفئات', icon: FolderTree },
     { to: ROUTES.cars, label: 'إدارة السيارات', icon: Car },
     { to: ROUTES.realEstate, label: 'إدارة العقارات', icon: Building2 },
 ]
