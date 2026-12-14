@@ -1,7 +1,6 @@
 import { Phone, MessageCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { PhoneNumber } from '@/components/ui/PhoneNumber'
 import { cn } from '@/lib/cn'
 import { CONTACT_PHONE } from '@/constants/contact'
 import { phoneTelHref, whatsAppLink } from '@/utils'
@@ -27,11 +26,6 @@ export const ContactPanel = ({
                 <div className="mb-4 text-start">
                     <p className="text-base text-muted">تواصل مع</p>
                     <p className="text-xl font-bold text-dark">{sellerName}</p>
-                    {phone && (
-                        <p className="mt-1 text-sm text-muted">
-                            <PhoneNumber>{phone}</PhoneNumber>
-                        </p>
-                    )}
                 </div>
 
                 <div className="space-y-3">

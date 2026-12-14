@@ -1,6 +1,5 @@
 import { Phone } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { PhoneNumber } from '@/components/ui/PhoneNumber'
 import { cn } from '@/lib/cn'
 import { CONTACT_PHONE } from '@/constants/contact'
 import { phoneTelHref, whatsAppLink } from '@/utils'
@@ -13,11 +12,6 @@ const WhatsAppIcon = ({ className }) => (
 
 const ContactButtons = ({ phone, className }) => (
     <div className={cn('space-y-2', className)}>
-        {phone && (
-            <p className="text-center text-sm text-muted">
-                <PhoneNumber>{phone}</PhoneNumber>
-            </p>
-        )}
         <div className="flex gap-3">
             <a href={phoneTelHref(phone)} className="min-w-0 flex-1" dir="ltr">
                 <Button className="min-h-11 w-full" size="lg">

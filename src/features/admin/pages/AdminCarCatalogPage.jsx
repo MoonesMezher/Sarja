@@ -19,6 +19,7 @@ import { cn } from '@/lib/cn'
 export const AdminCarCatalogPage = () => {
     const confirm = useConfirm()
     const [menuOpen, setMenuOpen] = useState(false)
+    const [activeTab, setActiveTab] = useState('brands')
 
     const { data: brands = [], isLoading: brandsLoading, isError: brandsError, error: brandsErr } =
         useCarBrands()
@@ -181,7 +182,36 @@ export const AdminCarCatalogPage = () => {
                     دليل السيارات
                 </h1>
 
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <div className="mb-6 flex flex-wrap gap-2 border-b border-gold/20 pb-3" role="tablist">
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'brands'}
+                        onClick={() => setActiveTab('brands')}
+                        className={`focus-ring cursor-pointer rounded-xl px-5 py-2.5 text-sm font-bold transition-colors md:text-base ${
+                            activeTab === 'brands'
+                                ? 'bg-dark text-gold-light shadow-sm'
+                                : 'bg-white text-dark hover:bg-gold/10'
+                        }`}
+                    >
+                        الشركات المصنعة ({brands.length})
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'models'}
+                        onClick={() => setActiveTab('models')}
+                        className={`focus-ring cursor-pointer rounded-xl px-5 py-2.5 text-sm font-bold transition-colors md:text-base ${
+                            activeTab === 'models'
+                                ? 'bg-dark text-gold-light shadow-sm'
+                                : 'bg-white text-dark hover:bg-gold/10'
+                        }`}
+                    >
+                        الموديلات {activeBrand ? `— ${activeBrand.name}` : ''}
+                    </button>
+                </div>
+
+                {activeTab === 'brands' && (
                     <Card padding>
                         <h2 className="mb-4 text-start text-lg font-bold text-dark">
                             الشركات المصنعة
@@ -225,7 +255,7 @@ export const AdminCarCatalogPage = () => {
                         ) : brands.length === 0 ? (
                             <EmptyState title="لا توجد شركات" description="أضف أول شركة مصنعة." />
                         ) : (
-                            <ul className="max-h-[480px] space-y-2 overflow-y-auto pe-1">
+                            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                                 {brands.map((brand) => {
                                     const selected = brand.id === activeBrandId
                                     const isEditing = editingBrandId === brand.id
@@ -304,7 +334,9 @@ export const AdminCarCatalogPage = () => {
                             </ul>
                         )}
                     </Card>
+                )}
 
+                {activeTab === 'models' && (
                     <Card padding>
                         <h2 className="mb-4 text-start text-lg font-bold text-dark">
                             الموديلات {activeBrand ? `— ${activeBrand.name}` : ''}
@@ -356,7 +388,7 @@ export const AdminCarCatalogPage = () => {
                                         description="أضف أول موديل لهذه الشركة."
                                     />
                                 ) : (
-                                    <ul className="max-h-[480px] space-y-2 overflow-y-auto pe-1">
+                                    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                                         {models.map((model) => {
                                             const isEditing = editingModelId === model.id
                                             return (
@@ -442,7 +474,7 @@ export const AdminCarCatalogPage = () => {
                             />
                         )}
                     </Card>
-                </div>
+                )}
             </AdminLayout>
         </>
     )

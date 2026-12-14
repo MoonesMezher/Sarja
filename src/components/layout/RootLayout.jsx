@@ -13,15 +13,16 @@ export const RootLayout = () => {
     const { pathname } = useLocation()
     const isLanding = LANDING_PATHS.includes(pathname)
     const isMinimalChrome = MINIMAL_CHROME_PATHS.some((p) => pathname === p)
+    const isAdmin = pathname.startsWith(ROUTES.admin)
 
     return (
         <div className="flex min-h-screen min-w-0 flex-col overflow-x-clip" dir="rtl" lang="ar">
             <ScrollToTop />
-            {!isMinimalChrome && <Header />}
+            {!isMinimalChrome && !isAdmin && <Header />}
             <main id="main-content" className="w-full min-w-0 flex-1 overflow-x-clip" role="main">
                 <PageTransition />
             </main>
-            {!isLanding && !isMinimalChrome && <Footer />}
+            {!isLanding && !isMinimalChrome && !isAdmin && <Footer />}
         </div>
     )
 }

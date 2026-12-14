@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Car, Home, Mail, Phone } from 'lucide-react'
+import { Car, Home, LogIn, Mail, Phone, ShieldCheck, User } from 'lucide-react'
 import { Logo } from '@/components/ui/Logo'
 import { PhoneNumber } from '@/components/ui/PhoneNumber'
 import { EmailText } from '@/components/ui/EmailText'
@@ -12,6 +12,7 @@ import { phoneTelHref } from '@/utils'
 const baseFooterLinks = [
     { to: ROUTES.cars, label: 'السيارات', icon: Car },
     { to: ROUTES.realEstate, label: 'العقارات', icon: Home },
+    { to: ROUTES.privacyPolicy, label: 'سياسة الخصوصية', icon: ShieldCheck },
 ]
 
 export const Footer = () => {
@@ -19,8 +20,8 @@ export const Footer = () => {
     const footerLinks = [
         ...baseFooterLinks,
         isAuthenticated
-            ? { to: ROUTES.dashboard, label: 'حسابي', icon: null }
-            : { to: ROUTES.login, label: 'تسجيل الدخول', icon: null },
+            ? { to: ROUTES.dashboard, label: 'حسابي', icon: User }
+            : { to: ROUTES.login, label: 'تسجيل الدخول', icon: LogIn },
     ]
 
     return (
@@ -31,7 +32,9 @@ export const Footer = () => {
                 <div className="lg:col-span-1">
                     <Logo size="md" className="mr-0 w-fit items-start" />
                     <p className="mt-3 text-base leading-relaxed text-surface/70">
-                        منصة إعلانات السيارات والعقارات — اعثر على ما تبحث عنه بسهولة
+                        منصة إعلانات السيارات والعقارات.
+                        <br />
+                        اعثر على ما تبحث عنه بسهولة
                     </p>
                     <SocialLinks className="mt-5 justify-start" size="sm" />
                 </div>

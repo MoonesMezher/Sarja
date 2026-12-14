@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
+import { Plus, X } from 'lucide-react'
 import { Seo } from '@/components/seo'
-import { Button, Card, EmptyState, Input, LoadingState, Select } from '@/components/ui'
+import { Button, EmptyState, Input, LoadingState, Select } from '@/components/ui'
 import { AdminLayout, AdminSideMenu, AdminTopBar, MobileHeader } from '@/components/layout'
 import { useConfirm } from '@/context/ConfirmContext'
 import {
@@ -26,6 +27,7 @@ export const AdminCategoriesPage = () => {
     const updateCategory = useUpdateCategoryMutation()
     const deleteCategory = useDeleteCategoryMutation()
 
+    const [createModalOpen, setCreateModalOpen] = useState(false)
     const [name, setName] = useState('')
     const [type, setType] = useState('real_estate')
     const [parentId, setParentId] = useState('')
@@ -66,6 +68,7 @@ export const AdminCategoriesPage = () => {
             })
             setName('')
             setParentId('')
+            setCreateModalOpen(false)
             setActionSuccess('تمت إضافة الفئة بنجاح')
         } catch (err) {
             setActionError(getApiErrorMessage(err) || 'تعذر إضافة الفئة')
@@ -114,48 +117,24 @@ export const AdminCategoriesPage = () => {
             <AdminSideMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
             <MobileHeader onMenuOpen={() => setMenuOpen(true)} showLogin={false} admin />
             <AdminLayout>
-                <AdminTopBar title="إدارة الفئات" />
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                    <AdminTopBar title="إدارة الفئات" />
+                    <Button
+                        type="button"
+                        size="md"
+                        className="icon-row"
+                        onClick={() => {
+                            setActionError('')
+                            setCreateModalOpen(true)
+                        }}
+                    >
+                        <Plus className="size-4" aria-hidden />
+                        إضافة فئة جديدة
+                    </Button>
+                </div>
                 <h1 className="mb-5 text-start text-2xl font-bold text-dark lg:hidden">
                     إدارة الفئات
                 </h1>
-
-                <Card padding className="mb-6">
-                    <h2 className="mb-4 text-start text-lg font-bold text-dark">إضافة فئة جديدة</h2>
-                    <form onSubmit={onCreate} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-                        <Input
-                            id="new-category-name"
-                            placeholder="اسم الفئة (مثال: Apartments)"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            className="rounded-2xl"
-                        />
-                        <Select
-                            id="new-category-type"
-                            value={type}
-                            onChange={(e) => {
-                                setType(e.target.value)
-                                setParentId('')
-                            }}
-                            options={TYPE_OPTIONS}
-                            className="rounded-2xl"
-                        />
-                        <Select
-                            id="new-category-parent"
-                            value={parentId}
-                            onChange={(e) => setParentId(e.target.value)}
-                            options={parentOptions}
-                            className="rounded-2xl"
-                        />
-                        <Button
-                            type="submit"
-                            size="md"
-                            loading={createCategory.isPending}
-                            disabled={createCategory.isPending}
-                        >
-                            إضافة
-                        </Button>
-                    </form>
-                </Card>
 
                 {actionError && (
                     <p className="mb-4 text-start text-sm text-danger" role="alert">
@@ -175,85 +154,175 @@ export const AdminCategoriesPage = () => {
                 ) : flatCategories.length === 0 ? (
                     <EmptyState title="لا توجد فئات" description="أضف أول فئة للبدء." />
                 ) : (
-                    <ul className="space-y-2">
-                        {flatCategories.map((cat) => {
-                            const isEditing = editingId === cat.id
-                            const indentClass =
-                                cat.level === 'detail'
-                                    ? 'ms-8'
-                                    : cat.level === 'sub'
-                                      ? 'ms-4'
-                                      : ''
-                            return (
-                                <li
-                                    key={cat.id}
-                                    className={`rounded-2xl border border-gold-border/50 bg-white px-4 py-3 ${indentClass}`}
-                                >
-                                    {isEditing ? (
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <Input
-                                                id={`edit-cat-${cat.id}`}
-                                                value={editingName}
-                                                onChange={(e) => setEditingName(e.target.value)}
-                                                className="rounded-xl"
-                                            />
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                loading={updateCategory.isPending}
-                                                onClick={() => onSaveEdit(cat.id)}
-                                            >
-                                                حفظ
-                                            </Button>
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="ghost"
-                                                onClick={() => setEditingId('')}
-                                            >
-                                                إلغاء
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <div className="text-start">
-                                                <p className="font-bold text-dark">
-                                                    {categoryDisplayLabel(cat.name)}
-                                                </p>
-                                                <p className="text-xs text-muted">
-                                                    {cat.name} · {cat.type === 'car' ? 'سيارات' : 'عقارات'}
-                                                    {cat.level ? ` · ${cat.level}` : ''}
-                                                </p>
-                                            </div>
-                                            <div className="flex items-center gap-3">
-                                                <button
-                                                    type="button"
-                                                    className="text-xs font-semibold text-gold"
-                                                    onClick={() => {
-                                                        setEditingId(cat.id)
-                                                        setEditingName(cat.name)
-                                                        setActionError('')
-                                                    }}
-                                                >
-                                                    تعديل
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="text-xs font-semibold text-danger"
-                                                    onClick={() => onDelete(cat)}
-                                                    disabled={deleteCategory.isPending}
-                                                >
-                                                    حذف
-                                                </button>
-                                            </div>
-                                        </div>
-                                    )}
-                                </li>
-                            )
-                        })}
+                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {flatCategories.map((cat) => (
+                            <li
+                                key={cat.id}
+                                className="rounded-2xl border border-gold-border/50 bg-white px-4 py-3"
+                            >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="text-start">
+                                        <p className="font-bold text-dark">
+                                            {categoryDisplayLabel(cat.name)}
+                                        </p>
+                                        <p className="text-xs text-muted">
+                                            {cat.name} · {cat.type === 'car' ? 'سيارات' : 'عقارات'}
+                                            {cat.level ? ` · ${cat.level}` : ''}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <button
+                                            type="button"
+                                            className="cursor-pointer text-xs font-semibold text-gold hover:underline"
+                                            onClick={() => {
+                                                setEditingId(cat.id)
+                                                setEditingName(cat.name)
+                                                setActionError('')
+                                            }}
+                                        >
+                                            تعديل
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="cursor-pointer text-xs font-semibold text-danger hover:underline"
+                                            onClick={() => onDelete(cat)}
+                                            disabled={deleteCategory.isPending}
+                                        >
+                                            حذف
+                                        </button>
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
                     </ul>
                 )}
             </AdminLayout>
+
+            {createModalOpen && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="create-category-title"
+                >
+                    <div className="w-full max-w-md rounded-2xl border border-gold/25 bg-white p-6 shadow-card">
+                        <div className="mb-4 flex items-center justify-between">
+                            <h2 id="create-category-title" className="text-lg font-bold text-dark">
+                                إضافة فئة جديدة
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={() => setCreateModalOpen(false)}
+                                className="focus-ring cursor-pointer rounded-lg p-1 text-muted hover:bg-dark/5 hover:text-dark"
+                                aria-label="إغلاق"
+                            >
+                                <X className="size-5" aria-hidden />
+                            </button>
+                        </div>
+                        <form onSubmit={onCreate} className="space-y-4">
+                            <Input
+                                id="new-category-name"
+                                label="اسم الفئة"
+                                placeholder="مثال: Apartments"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                className="rounded-2xl"
+                            />
+                            <Select
+                                id="new-category-type"
+                                label="النوع"
+                                value={type}
+                                onChange={(e) => {
+                                    setType(e.target.value)
+                                    setParentId('')
+                                }}
+                                options={TYPE_OPTIONS}
+                                className="rounded-2xl"
+                            />
+                            <Select
+                                id="new-category-parent"
+                                label="الفئة الأب"
+                                value={parentId}
+                                onChange={(e) => setParentId(e.target.value)}
+                                options={parentOptions}
+                                className="rounded-2xl"
+                            />
+                            <div className="flex justify-end gap-2 pt-2">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => setCreateModalOpen(false)}
+                                >
+                                    إلغاء
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    loading={createCategory.isPending}
+                                    disabled={createCategory.isPending}
+                                >
+                                    إضافة
+                                </Button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {editingId && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="edit-category-title"
+                >
+                    <div className="w-full max-w-md rounded-2xl border border-gold/25 bg-white p-6 shadow-card">
+                        <div className="mb-4 flex items-center justify-between">
+                            <h2 id="edit-category-title" className="text-lg font-bold text-dark">
+                                تعديل الفئة
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={() => setEditingId('')}
+                                className="focus-ring cursor-pointer rounded-lg p-1 text-muted hover:bg-dark/5 hover:text-dark"
+                                aria-label="إغلاق"
+                            >
+                                <X className="size-5" aria-hidden />
+                            </button>
+                        </div>
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault()
+                                onSaveEdit(editingId)
+                            }}
+                            className="space-y-4"
+                        >
+                            <Input
+                                id="edit-category-name"
+                                label="اسم الفئة"
+                                value={editingName}
+                                onChange={(e) => setEditingName(e.target.value)}
+                                className="rounded-2xl"
+                            />
+                            <div className="flex justify-end gap-2 pt-2">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => setEditingId('')}
+                                >
+                                    إلغاء
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    loading={updateCategory.isPending}
+                                    disabled={updateCategory.isPending}
+                                >
+                                    حفظ
+                                </Button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </>
     )
 }

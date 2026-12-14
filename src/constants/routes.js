@@ -23,6 +23,10 @@ export const ROUTES = {
     adminReviews: '/admin/reviews',
     adminCars: '/admin/cars',
     adminCategories: '/admin/categories',
+    adminLoyalty: '/admin/loyalty',
+    loyalty: '/loyalty',
+    loyaltyWorker: '/loyalty/worker',
+    privacyPolicy: '/privacy-policy',
     notFound: '/not-found',
 }
 

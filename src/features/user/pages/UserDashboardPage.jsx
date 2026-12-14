@@ -76,7 +76,7 @@ export const UserDashboardPage = () => {
         <>
             <Seo {...seo} />
 
-            <Container className="pb-8 pt-3 md:pt-6 lg:pt-8">
+            <Container className="max-w-[1800px] pb-8 pt-3 md:pt-6 lg:pt-8">
                 <div className="mb-6 flex items-center justify-between md:mb-8">
                     <BackButton className="md:hidden" />
                     <div className="flex items-center gap-2">

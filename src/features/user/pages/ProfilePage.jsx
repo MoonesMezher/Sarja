@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { Star } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -14,6 +15,7 @@ import {
     useDeleteAccountMutation,
     useUpdateProfileMutation,
 } from '@/hooks/api'
+import { useLoyaltyBalance } from '@/services/api/hooks/useLoyalty'
 import { cn } from '@/lib/cn'
 import { setSession, getStoredToken } from '@/services/api'
 import { getApiErrorMessage, mapUser } from '@/utils'
@@ -50,6 +52,12 @@ export const ProfilePage = () => {
     const updateProfile = useUpdateProfileMutation()
     const changePassword = useChangePasswordMutation()
     const deleteAccount = useDeleteAccountMutation()
+    const {
+        data: loyaltyData,
+        isLoading: loyaltyLoading,
+        isError: loyaltyError,
+        error: loyaltyErr,
+    } = useLoyaltyBalance()
 
     const [activeTab, setActiveTab] = useState('profile')
     const [profileMsg, setProfileMsg] = useState('')
@@ -151,6 +159,36 @@ export const ProfilePage = () => {
 
                 <div className="mx-auto max-w-lg">
                     <h1 className="mb-6 text-center text-2xl font-bold text-dark">الملف الشخصي</h1>
+
+                    <div className="mb-6 rounded-2xl border border-gold/30 bg-dark p-4 text-white shadow-card">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 text-start">
+                                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold-gradient text-white">
+                                    <Star className="size-5 fill-white" aria-hidden />
+                                </div>
+                                <div>
+                                    <p className="text-xs text-gold-light">رصيد نقاط سرجا</p>
+                                    {loyaltyLoading ? (
+                                        <p className="text-sm text-surface/75">جاري التحميل...</p>
+                                    ) : loyaltyError ? (
+                                        <p className="text-xs text-red-300">
+                                            {getApiErrorMessage(loyaltyErr)}
+                                        </p>
+                                    ) : (
+                                        <p className="text-lg font-bold tabular-nums text-white">
+                                            {loyaltyData?.balance ?? 0} نقطة
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                            <Link
+                                to={ROUTES.loyalty}
+                                className="focus-ring inline-flex items-center rounded-xl bg-gold/20 px-3.5 py-2 text-xs font-bold text-gold-light transition-colors hover:bg-gold/30"
+                            >
+                                نادي سرجا والمكافآت
+                            </Link>
+                        </div>
+                    </div>
 
                     <div
                         className="mb-8 flex flex-wrap items-center justify-center gap-2"

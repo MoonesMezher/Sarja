@@ -38,7 +38,7 @@ const StarRatingInput = ({ value, onChange, label = 'التقييم' }) => (
  * @param {{ listingId: string }} props
  */
 export const ListingReviews = ({ listingId }) => {
-    const { isAuthenticated, user } = useAuth()
+    const { isAuthenticated, isAdmin, user } = useAuth()
     const { data: reviews = [], isLoading, isError } = useListingReviews(listingId)
     const createMutation = useCreateReviewMutation()
     const updateMutation = useUpdateReviewMutation()
@@ -61,7 +61,7 @@ export const ListingReviews = ({ listingId }) => {
 
     const onSubmit = async (e) => {
         e.preventDefault()
-        if (!isAuthenticated) return
+        if (!isAuthenticated || !isAdmin) return
         setFormError('')
         setFormSuccess('')
         try {
@@ -253,7 +253,7 @@ export const ListingReviews = ({ listingId }) => {
                 </ul>
             )}
 
-            {isAuthenticated && !myReview && (
+            {isAuthenticated && isAdmin && !myReview && (
                 <form onSubmit={onSubmit} className="mt-5 space-y-3">
                     <p className="text-start text-sm font-bold text-dark">أضف تقييمك</p>
                     <StarRatingInput value={rating} onChange={setRating} />

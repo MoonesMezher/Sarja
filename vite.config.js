@@ -30,6 +30,15 @@ function faviconFallback() {
 
 // https://vite.dev/config/
 export default defineConfig({
+    server: {
+        proxy: {
+            '/api': {
+                target: 'https://sarjagroup.com',
+                changeOrigin: true,
+                secure: true,
+            },
+        },
+    },
     resolve: {
         alias: {
             '@': path.resolve(__dirname, './src'),

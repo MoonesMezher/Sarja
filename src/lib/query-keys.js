@@ -19,4 +19,10 @@ export const queryKeys = {
     governorates: (params) => ['governorates', params ?? {}],
     districts: (governorateId, params) => ['districts', governorateId ?? '', params ?? {}],
     villages: (districtId, params) => ['villages', districtId ?? '', params ?? {}],
+    loyaltyBalance: ['loyalty', 'balance'],
+    loyaltyRedeemKey: ['loyalty', 'redeemKey'],
+    loyaltyRewards: (params) => ['loyalty', 'rewards', params ?? {}],
+    loyaltyWorkerMe: ['loyalty', 'worker', 'me'],
+    loyaltyAdminWorkers: ['loyalty', 'admin', 'workers'],
+    loyaltyAdminFraudReport: (days) => ['loyalty', 'admin', 'fraudReport', String(days ?? '')],
 }

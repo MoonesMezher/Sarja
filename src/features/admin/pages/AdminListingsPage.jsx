@@ -171,7 +171,7 @@ export const AdminListingsPage = ({
                         />
                     )
                 ) : (
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1 xl:gap-5">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
                         {listings.map((listing) => {
                             const isBusy = pendingAction?.id === listing.id
                             return (

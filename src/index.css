@@ -99,7 +99,7 @@
     /* Responsive content shell — 300px to 4000px */
     .content-max {
         @apply mx-auto w-full min-w-0;
-        max-width: min(100%, 1800px);
+        max-width: min(100%, 1200px);
         padding-inline: clamp(0.75rem, 2vw, 2rem);
     }
     .content-narrow {
