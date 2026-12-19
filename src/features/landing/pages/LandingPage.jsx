@@ -152,8 +152,8 @@ export const LandingPage = () => {
 
                             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
                                 <a
-                                    href="/apk/sarja.apk"
-                                    download="sarja.apk"
+                                    href="/apk/sarja_group.apk"
+                                    download="sarja_group.apk"
                                     className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gold-gradient px-5 py-3 text-sm font-bold text-dark shadow-card transition-transform hover:scale-[1.02] md:text-base"
                                 >
                                     <Download className="size-4 shrink-0" aria-hidden />

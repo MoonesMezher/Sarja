@@ -31,6 +31,9 @@ function faviconFallback() {
 // https://vite.dev/config/
 export default defineConfig({
     server: {
+        watch: {
+            ignored: ['**/public/apk/**'],
+        },
         proxy: {
             '/api': {
                 target: 'https://sarjagroup.com',
